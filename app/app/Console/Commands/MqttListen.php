@@ -2,12 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\RolloverRunner;
+use App\Models\Heartbeat;
 use Illuminate\Console\Command;
 
 /**
  * Placeholder for the listener service until the MQTT listener lands
- * (ticket 12). It only keeps the heartbeat fresh so the container's
- * healthcheck has something to read.
+ * (ticket 12). Each tick it beats the heartbeat (the file the container's
+ * healthcheck reads, and the record the Rollover reads to spot downtime),
+ * then runs Rollover catch-up.
  */
 class MqttListen extends Command
 {
@@ -18,8 +21,15 @@ class MqttListen extends Command
     public function handle(): never
     {
         while (true) {
-            touch(storage_path('framework/listener.heartbeat'));
+            $this->tick();
             sleep(30);
         }
+    }
+
+    public function tick(): void
+    {
+        touch(storage_path('framework/listener.heartbeat'));
+        Heartbeat::beat();
+        app(RolloverRunner::class)->catchUp();
     }
 }
