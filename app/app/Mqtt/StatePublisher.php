@@ -13,7 +13,9 @@ interface StatePublisher
     public function publishAll(): void;
 
     /**
-     * State and attributes for these Kids and the household.
+     * Discovery, state and attributes for these Kids (an archived one's
+     * empty config removes it) and the household. Call it after any change
+     * to them, from the listener or the Parent Admin.
      *
      * @param  list<int>  $kidIds
      */

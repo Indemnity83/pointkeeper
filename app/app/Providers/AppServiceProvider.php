@@ -5,9 +5,9 @@ namespace App\Providers;
 use App\Domain\HouseholdClock;
 use App\Models\HouseholdSettings;
 use App\Mqtt\MqttGateway;
-use App\Mqtt\NullStatePublisher;
 use App\Mqtt\OneShotGateway;
 use App\Mqtt\RecordingGateway;
+use App\Mqtt\SensorPublisher;
 use App\Mqtt\StatePublisher;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
             ? $app->make(OneShotGateway::class)
             : new RecordingGateway);
 
-        $this->app->bind(StatePublisher::class, NullStatePublisher::class);
+        $this->app->bind(StatePublisher::class, SensorPublisher::class);
     }
 
     /**

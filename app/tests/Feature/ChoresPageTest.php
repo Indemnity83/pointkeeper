@@ -49,7 +49,7 @@ function recordChoreRepublishes(): ArrayObject
 /** The form filled in for a new Each Chore, before any test's own changes. */
 function newChore(array $form = []): Testable
 {
-    return Livewire::test('pages::chores')
+    return Livewire::test('pages::chores.index')
         ->call('create')
         ->set([
             'name' => 'Feed the dogs',
@@ -70,7 +70,7 @@ it('lists the active Chores with their schedule in words, Points and kids, and t
 
     $this->asParent()->get(route('chores.index'))->assertOk();
 
-    Livewire::test('pages::chores')
+    Livewire::test('pages::chores.index')
         ->assertSeeHtml('data-test="chore-'.$dishes->id.'"')
         ->assertSeeHtml('data-test="chore-'.$dogs->id.'"')
         ->assertDontSeeHtml('data-test="chore-'.$old->id.'"')
@@ -163,7 +163,7 @@ it('opens an existing Chore with its preset recognised from the stored RRULE, an
     $chore = Chore::factory()->create(['name' => 'Dishes', 'rrule' => 'FREQ=WEEKLY;BYDAY=TU,SA'])
         ->assignKids([$this->ava]);
 
-    Livewire::test('pages::chores')
+    Livewire::test('pages::chores.index')
         ->call('edit', $chore->id)
         ->assertSet('name', 'Dishes')
         ->assertSet('preset', SchedulePreset::Weekly->value)
@@ -185,7 +185,7 @@ it('opens an existing Chore with its preset recognised from the stored RRULE, an
 it('opens a custom RRULE as Custom, with the rule to edit', function () {
     $chore = Chore::factory()->create(['rrule' => 'FREQ=DAILY;INTERVAL=2']);
 
-    Livewire::test('pages::chores')
+    Livewire::test('pages::chores.index')
         ->call('edit', $chore->id)
         ->assertSet('preset', SchedulePreset::Custom->value)
         ->assertSet('rrule', 'FREQ=DAILY;INTERVAL=2');
@@ -195,7 +195,7 @@ it('archives a Chore and unarchives it, republishing its kids', function () {
     $publishes = recordChoreRepublishes();
     $chore = Chore::factory()->create()->assignKids([$this->ava]);
 
-    $page = Livewire::test('pages::chores')
+    $page = Livewire::test('pages::chores.index')
         ->call('edit', $chore->id)
         ->call('archive');
 

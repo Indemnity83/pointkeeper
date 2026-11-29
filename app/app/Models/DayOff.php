@@ -52,6 +52,38 @@ class DayOff extends Model
         return $date->betweenIncluded($this->starts_on, $this->ends_on);
     }
 
+    /** Who it is for: the Kid's name, or the whole household. */
+    public function whoLabel(): string
+    {
+        return $this->kid?->name ?? __('Whole household');
+    }
+
+    /**
+     * The Kids it takes off: its Kid, or every active Kid for the household.
+     *
+     * @return list<int>
+     */
+    public function kidIds(): array
+    {
+        return $this->kid_id !== null ? [$this->kid_id] : Kid::active()->pluck('id')->all();
+    }
+
+    /** Its dates, as one date or a range ("Dec 24 – Dec 26"). */
+    public function datesLabel(): string
+    {
+        $format = fn (CarbonImmutable $date) => $date->format($date->year === now()->year ? 'D, M j' : 'D, M j, Y');
+
+        return $this->starts_on->equalTo($this->ends_on)
+            ? $format($this->starts_on)
+            : $format($this->starts_on).' – '.$format($this->ends_on);
+    }
+
+    /** Whether any of it is left after the date, so a parent may still remove it. */
+    public function isRemovableOn(CarbonImmutable $today): bool
+    {
+        return $this->ends_on->greaterThan($today);
+    }
+
     /** @param  Builder<DayOff>  $query */
     #[Scope]
     protected function covering(Builder $query, CarbonImmutable $date): void
