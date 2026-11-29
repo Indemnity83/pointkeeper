@@ -8,4 +8,6 @@ vendor/
 *.sqlite-*
 spikes/**/dist/
 spikes/**/storage/
+spikes/*/vendor/
+spikes/*/node_modules/
 .claude/
