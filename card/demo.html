@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pointkeeper card demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #eef0f4; margin: 0; padding: 24px; }
+  .hint { color: #555; max-width: 60em; }
+</style>
+</head>
+<body>
+<p class="hint">
+  Mock <code>hass</code>, no Home Assistant needed. Taps go through <code>callService('mqtt', 'publish', …)</code>;
+  the mock plays the listener (command → Ledger → retained attributes) after 300 ms and re-sets <code>hass</code>.
+  Run <code>npm run dev</code> and open <code>http://localhost:8000/demo.html</code>.
+  Add <code>?refuse</code> to the URL to see the 5 s pending fallback.
+</p>
+<pointkeeper-card id="card"></pointkeeper-card>
+<script type="module">
+  import './dist/pointkeeper-card.js';
+
+  const refuse = new URLSearchParams(location.search).has('refuse');
+  const due = '2026-11-29T03:00:00-08:00';
+  const kids = {
+    ava: { kid: 'ava', name: 'Ava', color: '#db2777', avatar: '🦄', points: 12, date: '2026-11-28', day_off: false, tasks: [
+      { id: 1, chore: 'Make bed', points: 2, status: 'completed', due, carried: false },
+      { id: 3, chore: 'Feed the dogs', points: 5, status: 'open', due, carried: false },
+    ] },
+    ben: { kid: 'ben', name: 'Ben', color: '#4f46e5', avatar: '🦖', points: -2, date: '2026-11-28', day_off: false, tasks: [
+      { id: 2, chore: 'Make bed', points: 2, status: 'open', due, carried: false },
+      { id: 9, chore: 'Take out trash', points: 3, status: 'open', due: '2026-12-01T03:00:00-08:00', carried: true },
+    ] },
+    cam: { kid: 'cam', name: 'Cam', color: '#059669', avatar: '🐙', points: 30, date: '2026-11-28', day_off: true, tasks: [] },
+  };
+  const household = {
+    date: '2026-11-28', perfect_day_bonus: 5,
+    bounties: [{ id: 3, name: 'Wash the car', points: 50, expires: '2026-12-01' }],
+    rotations: [{ chore: 'Feed the dogs', period: 'per_week', current: 'ava', next: 'ben' }],
+  };
+
+  const card = document.getElementById('card');
+  const states = () => {
+    const s = { 'light.kitchen': { state: 'on', attributes: {} } };
+    for (const a of Object.values(kids)) s[`sensor.pointkeeper_${a.kid}`] = { state: String(a.points), attributes: structuredClone(a) };
+    const open = Object.values(kids).flatMap((a) => a.tasks).filter((t) => t.status === 'open').length;
+    s['sensor.pointkeeper_household'] = { state: String(open), attributes: structuredClone(household) };
+    return s;
+  };
+
+  // Plays the listener: applies a command and republishes, or ignores a refused one.
+  function listener(topic, payload) {
+    const [, kind, id, action] = topic.split('/');
+    if (kind === 'task') {
+      for (const a of Object.values(kids)) for (const t of a.tasks) if (t.id === Number(id)) {
+        if (action === 'complete' && t.status === 'open') { t.status = 'completed'; a.points += t.points; }
+        if (action === 'uncomplete' && t.status === 'completed') { t.status = 'open'; a.points -= t.points; }
+      }
+    }
+    if (kind === 'bounty' && action === 'complete') {
+      const i = household.bounties.findIndex((b) => b.id === Number(id));
+      const kid = kids[JSON.parse(payload).kid];
+      if (i >= 0 && kid) { kid.points += household.bounties[i].points; household.bounties.splice(i, 1); }
+    }
+  }
+
+  const hass = {
+    states: states(),
+    async callService(domain, service, data) {
+      console.log('callService', domain, service, data);
+      if (domain !== 'mqtt' || service !== 'publish' || refuse) return;
+      setTimeout(() => {
+        listener(data.topic, data.payload);
+        hass.states = states();
+        card.hass = { ...hass };
+      }, 300);
+    },
+  };
+
+  card.setConfig({ type: 'custom:pointkeeper-card', title: 'Chores' });
+  card.hass = hass;
+  window.hass = hass; // poke at it from the console
+</script>
+</body>
+</html>
