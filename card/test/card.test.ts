@@ -1,0 +1,96 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../src/pointkeeper-card';
+import type { Hass, HouseholdAttributes, KidAttributes, TaskAttributes } from '../src/contract';
+
+const due = '2026-11-29T03:00:00-08:00';
+const task = (id: number, chore: string, status: TaskAttributes['status'] = 'open', carried = false): TaskAttributes =>
+  ({ id, chore, points: 2, status, due, carried });
+
+const kid = (slug: string, name: string, tasks: TaskAttributes[], extra: Partial<KidAttributes> = {}): KidAttributes =>
+  ({ kid: slug, name, color: '#123456', avatar: '🦄', points: 10, date: '2026-11-28', day_off: false, tasks, ...extra });
+
+const household: HouseholdAttributes = {
+  date: '2026-11-28', perfect_day_bonus: 5,
+  bounties: [{ id: 3, name: 'Wash the car', points: 50, expires: '2026-12-01' }],
+  rotations: [{ chore: 'Dogs', period: 'per_week', current: 'ava', next: 'ben' }],
+};
+
+type Card = HTMLElement & { hass: Hass; setConfig(c: object): void };
+
+let card: Card;
+let calls: Array<{ domain: string; service: string; data: Record<string, unknown> }>;
+
+function hassOf(kids: KidAttributes[], hh: HouseholdAttributes = household): Hass {
+  const states: Hass['states'] = { 'sensor.pointkeeper_household': { state: '0', attributes: { ...hh } } };
+  for (const k of kids) states[`sensor.pointkeeper_${k.kid}`] = { state: String(k.points), attributes: structuredClone(k) as never };
+  return { states, callService: async (domain, service, data) => { calls.push({ domain, service, data }); } };
+}
+
+const $ = (sel: string) => card.shadowRoot!.querySelector<HTMLElement>(sel);
+const $$ = (sel: string) => [...card.shadowRoot!.querySelectorAll<HTMLElement>(sel)];
+const taskButton = (chore: string) => $$('button.task').find((b) => b.textContent!.includes(chore))!;
+
+beforeEach(() => {
+  calls = [];
+  card = document.createElement('pointkeeper-card') as Card;
+  document.body.append(card);
+  card.setConfig({});
+});
+afterEach(() => { card.remove(); vi.useRealTimers(); });
+
+describe('the Board', () => {
+  it('heads each kid column with avatar, name in their color, and balance', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed')]), kid('ben', 'Ben', [], { points: -2, color: '#4f46e5' })]);
+
+    const cols = $$('.kid');
+    expect(cols).toHaveLength(2);
+    expect(cols[1]!.querySelector('.name')!.textContent).toBe('Ben');
+    expect(cols[1]!.querySelector<HTMLElement>('.name')!.style.color).toBe('#4f46e5');
+    expect(cols[1]!.querySelector('.bal')!.textContent).toContain('-2');
+    expect(cols[0]!.querySelector('.avatar')!.textContent).toBe('🦄');
+  });
+
+  it('publishes a complete command when an open Task is tapped, and an uncomplete for a completed one', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed'), task(4, 'Brush teeth', 'completed')])]);
+
+    taskButton('Make bed').click();
+    taskButton('Brush teeth').click();
+
+    expect(calls).toEqual([
+      { domain: 'mqtt', service: 'publish', data: { topic: 'pointkeeper/task/1/complete', payload: '{}', qos: 1, retain: false } },
+      { domain: 'mqtt', service: 'publish', data: { topic: 'pointkeeper/task/4/uncomplete', payload: '{}', qos: 1, retain: false } },
+    ]);
+  });
+
+  it('shows a tapped Task as pending until the attributes confirm, or 5 s pass', () => {
+    vi.useFakeTimers();
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed'), task(2, 'Dishes')])]);
+
+    taskButton('Make bed').click();
+    taskButton('Dishes').click();
+    expect(taskButton('Make bed').classList).toContain('pending');
+
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed', 'completed'), task(2, 'Dishes')])]);
+    expect(taskButton('Make bed').classList).not.toContain('pending');
+    expect(taskButton('Make bed').classList).toContain('completed');
+    expect(taskButton('Dishes').classList).toContain('pending');
+
+    vi.advanceTimersByTime(5000);
+    expect(taskButton('Dishes').classList).not.toContain('pending');
+  });
+
+  it('labels carried Tasks as from an earlier day', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed'), task(9, 'Trash', 'open', true)])]);
+
+    expect(taskButton('Trash').textContent).toContain('from an earlier day');
+    expect(taskButton('Make bed').textContent).not.toContain('earlier day');
+  });
+
+  it('shows a kid on a Day Off instead of Tasks', () => {
+    card.hass = hassOf([kid('cam', 'Cam', [], { day_off: true })]);
+
+    expect($('.kid')!.textContent).toContain('Day off');
+    expect($$('button.task')).toHaveLength(0);
+  });
+});
