@@ -39,3 +39,7 @@ For a local run with its own Mosquitto and `web` on http://localhost:8080:
 cp compose.override.example.yml docker-compose.override.yml
 docker compose up --build
 ```
+
+## Install the Board card
+
+The Board is a Lovelace card released through HACS (add this repository as a custom repository of type **Dashboard**). See [`card/README.md`](card/README.md) for install steps, configuration and releasing.

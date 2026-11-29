@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use App\Models\HouseholdParent;
 
 return [
 
@@ -64,7 +64,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            'model' => env('AUTH_MODEL', HouseholdParent::class),
         ],
 
         // 'users' => [
@@ -113,5 +113,20 @@ return [
     */
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Authentik Forward-Auth
+    |--------------------------------------------------------------------------
+    |
+    | Traefik asks Authentik about every request and passes the parent's
+    | username on in this header; the app trusts it and has no login.
+    | In local, a dev Parent stands in when no header is sent at all.
+    |
+    */
+
+    'trusted_header' => env('POINTKEEPER_TRUSTED_HEADER', 'X-authentik-username'),
+
+    'dev_parent' => env('POINTKEEPER_DEV_PARENT'),
 
 ];
