@@ -30,11 +30,12 @@ class ClientFactory
         return $this->connect('pointkeeper-web-'.bin2hex(random_bytes(3)), $this->settings(), cleanSession: true);
     }
 
+    /** Blank credentials (compose passes unset ones as "") mean anonymous. */
     private function settings(): ConnectionSettings
     {
         return (new ConnectionSettings)
-            ->setUsername(config('mqtt.username'))
-            ->setPassword(config('mqtt.password'))
+            ->setUsername(filled(config('mqtt.username')) ? config('mqtt.username') : null)
+            ->setPassword(filled(config('mqtt.password')) ? config('mqtt.password') : null)
             ->setKeepAliveInterval(30)
             ->setConnectTimeout(5)
             ->setSocketTimeout(5);

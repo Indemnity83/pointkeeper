@@ -7,6 +7,7 @@
  * a hung client fails the test instead of stalling the suite.
  */
 
+use App\Mqtt\ClientFactory;
 use App\Mqtt\Topics;
 use PhpMqtt\Client\ConnectionSettings;
 use PhpMqtt\Client\MqttClient;
@@ -26,9 +27,11 @@ beforeEach(function () {
 
     $this->db = storage_path('framework/testing/mqtt-'.getmypid().'.sqlite');
     $this->heartbeatFile = storage_path('framework/testing/mqtt-'.getmypid().'.heartbeat');
+    $this->connectedFile = storage_path('framework/testing/mqtt-'.getmypid().'.connected');
     @mkdir(dirname($this->db), recursive: true);
     @unlink($this->db);
     @unlink($this->heartbeatFile);
+    @unlink($this->connectedFile);
     touch($this->db);
 
     $this->env = fn (array $extra = []) => [
@@ -42,6 +45,7 @@ beforeEach(function () {
         'POINTKEEPER_TICK_SECONDS' => '1',
         'POINTKEEPER_RECONNECT_MAX_SECONDS' => '1',
         'POINTKEEPER_HEARTBEAT_FILE' => $this->heartbeatFile,
+        'POINTKEEPER_CONNECTED_FILE' => $this->connectedFile,
         ...$extra,
     ];
     (new Process(['php', 'artisan', 'migrate', '--force'], base_path(), ($this->env)()))->setTimeout(60)->mustRun();
@@ -54,6 +58,7 @@ beforeEach(function () {
         return $listener;
     };
 
+    $this->listener = null;
     $this->seen = [];
     $this->connectHa = function () {
         $this->ha = new MqttClient('127.0.0.1', $this->port, 'test-ha-'.getmypid());
@@ -89,6 +94,7 @@ afterEach(function () {
     $this->broker?->stop(1);
     @unlink($this->db);
     @unlink($this->heartbeatFile);
+    @unlink($this->connectedFile);
 });
 
 /** Subscribes Home Assistant afresh, so it sees only what the broker retained. */
@@ -179,9 +185,41 @@ it('keeps ticking while the broker is down and reconnects when it is back', func
     ($this->waitFor)(fn ($seen) => ($seen[Topics::STATUS] ?? null) === 'online');
 });
 
+it('marks itself connected for the healthcheck only while it holds the broker connection', function () {
+    $connected = function () {
+        clearstatcache();
+
+        return file_exists($this->connectedFile);
+    };
+
+    $this->listener = ($this->startListener)();
+    ($this->waitFor)(fn ($seen) => ($seen[Topics::STATUS] ?? null) === 'online');
+    expect($connected())->toBeTrue();
+    $port = $this->port;
+
+    $this->ha = null;
+    $this->broker->stop(1);
+
+    ($this->waitFor)(fn () => ! $connected());
+    expect(file_exists($this->heartbeatFile))->toBeTrue();
+
+    $this->broker = ($this->startBroker)($port);
+
+    ($this->waitFor)(fn () => $connected());
+});
+
 it('exits cleanly once over its memory limit, for Docker to restart it', function () {
     $this->listener = ($this->startListener)(['POINTKEEPER_LISTENER_MEMORY_MB' => '1']);
 
     ($this->waitFor)(fn () => ! $this->listener->isRunning());
     expect($this->listener->getExitCode())->toBe(0);
+});
+
+it('connects anonymously when the broker credentials are blank, as compose passes them unset', function () {
+    config(['mqtt.host' => '127.0.0.1', 'mqtt.port' => $this->port, 'mqtt.username' => '', 'mqtt.password' => '']);
+
+    $client = app(ClientFactory::class)->oneShot();
+
+    expect($client->isConnected())->toBeTrue();
+    $client->disconnect();
 });
