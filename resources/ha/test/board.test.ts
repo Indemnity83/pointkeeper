@@ -53,6 +53,22 @@ describe('toBoard', () => {
     expect(board.kids.map((k) => k.slug)).toEqual(['ben', 'ava']);
   });
 
+  it("takes a kid's slug from the attributes' kid, not the entity id, so a Bounty claim names the Kid the listener knows", () => {
+    const hass = fullHass();
+    const maryJane = { ...ava, kid: 'mary_jane', name: 'Mary Jane' };
+    delete hass.states['sensor.pointkeeper_ava'];
+    hass.states['sensor.pointkeeper_mary_jane_points'] = kidEntity(maryJane);
+    hass.states['sensor.pointkeeper_household']!.attributes.rotations = [
+      { chore: 'Feed the dogs', period: 'per_week', current: 'mary_jane', next: 'ben' },
+    ];
+
+    const board = toBoard(hass, {});
+
+    expect(board.kids.map((k) => k.slug)).toEqual(['ben', 'mary_jane']);
+    expect(toBoard(hass, { kids: ['mary_jane'] }).kids.map((k) => k.slug)).toEqual(['mary_jane']);
+    expect(board.rotations[0]).toMatchObject({ current: 'Mary Jane', next: 'Ben' });
+  });
+
   it('shows a kid whose sensor is unavailable without a balance or Tasks', () => {
     const hass = fullHass();
     hass.states['sensor.pointkeeper_ben'] = { state: 'unavailable', attributes: { friendly_name: 'Pointkeeper ben' } };

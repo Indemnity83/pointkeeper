@@ -61,7 +61,7 @@ it('adds a kid with a slug from their name and republishes everything', function
 
     $kid = Kid::sole();
 
-    expect($kid->slug)->toBe('mia-rose')
+    expect($kid->slug)->toBe('mia_rose')
         ->and($kid->color)->toBe('#14b8a6')
         ->and($kid->avatar)->toBe('🦊')
         ->and($republished->getArrayCopy())->toBe(['all']);
