@@ -25,6 +25,7 @@ class RolloverRunner
         private HouseholdClock $clock,
         private TaskGenerator $generator,
         private Ledger $ledger,
+        private Bounties $bounties,
     ) {}
 
     /**
@@ -124,12 +125,15 @@ class RolloverRunner
     }
 
     /**
-     * Expires Bounties past their expiry (ticket 10).
+     * Expires open Bounties whose last day has ended. An open Bounty belongs
+     * to no Kid, so no Kid's state changes.
      *
      * @return list<int> the Kids affected
      */
     private function expireBounties(CarbonImmutable $date): array
     {
+        $this->bounties->expireBefore($date);
+
         return [];
     }
 }
