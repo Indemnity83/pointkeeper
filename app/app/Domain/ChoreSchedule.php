@@ -4,6 +4,8 @@ namespace App\Domain;
 
 use App\Enums\SchedulePreset;
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Illuminate\Support\Arr;
 use InvalidArgumentException;
 use RRule\RRule;
 
@@ -83,6 +85,41 @@ final class ChoreSchedule
         $preset = $days === self::WEEKDAYS ? SchedulePreset::Weekdays : SchedulePreset::Weekly;
 
         return new self($rrule, $preset, $days);
+    }
+
+    /** The schedule as the Parent Admin says it: "Every day", "Weekdays", "Tuesdays". */
+    public function inWords(): string
+    {
+        return match ($this->preset) {
+            SchedulePreset::EveryDay => 'Every day',
+            SchedulePreset::Weekdays => 'Weekdays',
+            SchedulePreset::Weekly => Arr::join(array_map(self::dayName(...), $this->days), ', ', ' and '),
+            SchedulePreset::Custom => ucfirst(self::parse($this->rrule, CarbonImmutable::create(2026))
+                ->humanReadable(['include_start' => false, 'include_until' => false])),
+        };
+    }
+
+    /**
+     * The next dates the schedule falls on, from a date (or its start, if later).
+     *
+     * @return list<CarbonImmutable>
+     */
+    public function upcoming(CarbonImmutable $startsOn, CarbonImmutable $from, int $count): array
+    {
+        $from = $from->max($startsOn);
+
+        return array_map(
+            fn (DateTimeInterface $date) => HouseholdClock::date($date->format('Y-m-d')),
+            self::parse($this->rrule, $startsOn)->getOccurrencesAfter($from->format('Y-m-d'), true, $count),
+        );
+    }
+
+    private static function dayName(string $day): string
+    {
+        return match ($day) {
+            'SU' => 'Sundays', 'MO' => 'Mondays', 'TU' => 'Tuesdays', 'WE' => 'Wednesdays',
+            'TH' => 'Thursdays', 'FR' => 'Fridays', 'SA' => 'Saturdays',
+        };
     }
 
     public static function isValid(string $rrule): bool

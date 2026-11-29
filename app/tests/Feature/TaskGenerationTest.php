@@ -134,3 +134,32 @@ it('makes an until_next Task due at the Rollover that opens the next occurrence'
 
     expect($task->due_at->utc()->toIso8601String())->toBe('2026-12-01T11:00:00+00:00');
 });
+
+it('previews who is up for the next per_week periods, one Sunday-started week each', function () {
+    $chore = Chore::factory()->rotation(RotationPeriod::PerWeek, '2026-11-01')->create()
+        ->assignKids([$this->ava, $this->ben]);
+
+    $turns = $this->generator->upcomingTurns($chore, householdDate('2026-11-11'), 4); // a Wednesday, Ben's week
+
+    expect(array_map(fn (array $turn) => [$turn['date']->toDateString(), $turn['kid']?->id], $turns))->toBe([
+        ['2026-11-11', $this->ben->id],
+        ['2026-11-15', $this->ava->id],
+        ['2026-11-22', $this->ben->id],
+        ['2026-11-29', $this->ava->id],
+    ]);
+});
+
+it('previews who is up for the next per_occurrence turns, one occurrence each', function () {
+    $chore = Chore::factory()->rotation(RotationPeriod::PerOccurrence, '2026-11-03')
+        ->create(['rrule' => 'FREQ=WEEKLY;BYDAY=TU,FR'])
+        ->assignKids([$this->ava, $this->ben]);
+
+    $turns = $this->generator->upcomingTurns($chore, householdDate('2026-11-04'), 4);
+
+    expect(array_map(fn (array $turn) => [$turn['date']->toDateString(), $turn['kid']?->id], $turns))->toBe([
+        ['2026-11-06', $this->ben->id],
+        ['2026-11-10', $this->ava->id],
+        ['2026-11-13', $this->ben->id],
+        ['2026-11-17', $this->ava->id],
+    ]);
+});

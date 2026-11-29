@@ -81,6 +81,29 @@ class TaskGenerator
     }
 
     /**
+     * Who's up on a Rotation Chore for its next turns from a date: per_week, this
+     * week (from the date) and the Sundays after it; per_occurrence, its next
+     * occurrences on or after the date.
+     *
+     * @return list<array{date: CarbonImmutable, kid: ?Kid}>
+     */
+    public function upcomingTurns(Chore $chore, CarbonImmutable $from, int $turns): array
+    {
+        $dates = match ($chore->rotation_period ?? RotationPeriod::PerOccurrence) {
+            RotationPeriod::PerWeek => array_map(
+                fn (int $week) => $week === 0 ? $from : $this->sundayOf($from)->addWeeks($week),
+                range(0, $turns - 1),
+            ),
+            RotationPeriod::PerOccurrence => array_map(
+                fn ($date) => HouseholdClock::date($date->format('Y-m-d')),
+                $chore->recurrence()->getOccurrencesAfter($from->format('Y-m-d'), true, $turns),
+            ),
+        };
+
+        return array_map(fn (CarbonImmutable $date) => ['date' => $date, 'kid' => $this->whoIsUp($chore, $date)], $dates);
+    }
+
+    /**
      * Whether a Kid can be given a Task on a date: not archived and not on a Day Off.
      */
     protected function isAvailable(Kid $kid, CarbonImmutable $date): bool
