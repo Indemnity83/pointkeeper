@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Ledger;
+use App\Enums\BountyStatus;
 use App\Enums\LedgerReason;
 use App\Enums\TaskStatus;
 use App\Models\Kid;
@@ -19,6 +20,18 @@ it('gives each Task outcome its word, and red only to Missed', function (TaskSta
     'open' => [TaskStatus::Open, 'blue'],
     'completed' => [TaskStatus::Completed, 'green'],
     'missed' => [TaskStatus::Missed, 'red'],
+]);
+
+it('gives each Bounty status its word, blue for Open', function (BountyStatus $status, string $color) {
+    $badge = new StatusBadge($status);
+
+    expect($badge->label)->toBe($status->label())
+        ->and($badge->color)->toBe($color);
+})->with([
+    'open' => [BountyStatus::Open, 'blue'],
+    'taken' => [BountyStatus::Taken, 'green'],
+    'expired' => [BountyStatus::Expired, 'zinc'],
+    'cancelled' => [BountyStatus::Cancelled, 'zinc'],
 ]);
 
 it('badges a kid only while below zero or archived', function () {
