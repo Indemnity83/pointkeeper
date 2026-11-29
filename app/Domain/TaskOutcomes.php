@@ -30,6 +30,10 @@ class TaskOutcomes
                 throw TaskOutcomeRefused::missed($task);
             }
 
+            if ($task->status === TaskStatus::Cancelled) {
+                throw TaskOutcomeRefused::cancelled($task);
+            }
+
             if ($task->status === TaskStatus::Completed) {
                 return null;
             }
@@ -78,6 +82,10 @@ class TaskOutcomes
 
         return DB::transaction(function () use ($task, $outcome, $parent, $note) {
             $task->refresh();
+
+            if ($task->status === TaskStatus::Cancelled) {
+                throw TaskOutcomeRefused::cancelled($task);
+            }
 
             if ($task->status === $outcome) {
                 return null;

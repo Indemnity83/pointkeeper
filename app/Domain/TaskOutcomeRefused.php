@@ -13,6 +13,11 @@ class TaskOutcomeRefused extends DomainException
         return new self("Task {$task->id} was Missed: only a parent Correction can complete it.");
     }
 
+    public static function cancelled(Task $task): self
+    {
+        return new self("Task {$task->id} was Cancelled by a Day Off.");
+    }
+
     public static function dueWindowEnded(Task $task): self
     {
         return new self("Task {$task->id}'s Due Window has ended: only a parent Correction can un-complete it.");

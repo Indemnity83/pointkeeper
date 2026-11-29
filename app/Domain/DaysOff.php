@@ -23,7 +23,9 @@ class DaysOff
     /**
      * Adds a Day Off for a Kid, or the household when the Kid is null. If it
      * covers today, today's open Tasks for those Kids are removed: they were
-     * never earned or missed, so there is no Ledger effect.
+     * never earned or missed, so there is no Ledger effect. One with Ledger
+     * Entries (a tap and an un-tap) is Cancelled instead of deleted, because
+     * the Ledger is append-only and its entries keep pointing at it.
      */
     public function add(?Kid $kid, CarbonImmutable $startsOn, CarbonImmutable $endsOn, ?string $note = null): DayOff
     {
@@ -37,7 +39,8 @@ class DaysOff
             ]);
 
             if ($dayOff->covers($this->clock->today())) {
-                $this->openTasksToday($kid)->delete();
+                $this->openTasksToday($kid)->whereDoesntHave('ledgerEntries')->delete();
+                $this->openTasksToday($kid)->update(['status' => TaskStatus::Cancelled]);
             }
 
             return $dayOff;

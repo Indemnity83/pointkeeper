@@ -95,7 +95,7 @@ class Task extends Model
 
     /**
      * The Tasks a household date shows: its own, plus earlier ones still open
-     * (carried), as the Board lists them.
+     * (carried), as the Board lists them. A Cancelled Task never shows.
      *
      * @param  Builder<Task>  $query
      */
@@ -103,20 +103,32 @@ class Task extends Model
     protected function showingOn(Builder $query, CarbonImmutable $date): void
     {
         $query->where(fn (Builder $query) => $query
-            ->whereDate('household_date', $date)
+            ->where(fn (Builder $query) => $query->notCancelled()->whereDate('household_date', $date))
             ->orWhere(fn (Builder $query) => $query
                 ->whereDate('household_date', '<', $date)
                 ->where('status', TaskStatus::Open)));
     }
 
     /**
-     * The Tasks of the household dates from `$from` up to, not including, `$until`.
+     * The Tasks of the household dates from `$from` up to, not including,
+     * `$until`, leaving out Cancelled ones.
      *
      * @param  Builder<Task>  $query
      */
     #[Scope]
     protected function between(Builder $query, CarbonImmutable $from, CarbonImmutable $until): void
     {
-        $query->whereDate('household_date', '>=', $from)->whereDate('household_date', '<', $until);
+        $query->notCancelled()->whereDate('household_date', '>=', $from)->whereDate('household_date', '<', $until);
+    }
+
+    /**
+     * Every Task but the Cancelled: the ones that count.
+     *
+     * @param  Builder<Task>  $query
+     */
+    #[Scope]
+    protected function notCancelled(Builder $query): void
+    {
+        $query->where('status', '!=', TaskStatus::Cancelled);
     }
 }

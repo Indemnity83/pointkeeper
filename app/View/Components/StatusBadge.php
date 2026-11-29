@@ -45,6 +45,7 @@ class StatusBadge extends Component
                 TaskStatus::Open => 'blue',
                 TaskStatus::Completed => 'green',
                 TaskStatus::Missed => 'red',
+                TaskStatus::Cancelled => 'zinc',
             }],
             $for instanceof Chore => $for->archived_at !== null ? ['Archived', 'zinc'] : [null, null],
             $for instanceof BountyStatus => [$for->label(), match ($for) {
