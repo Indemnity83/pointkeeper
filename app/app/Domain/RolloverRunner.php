@@ -5,6 +5,7 @@ namespace App\Domain;
 use App\Enums\LedgerReason;
 use App\Enums\TaskStatus;
 use App\Models\Heartbeat;
+use App\Models\Kid;
 use App\Models\Rollover;
 use App\Models\Task;
 use Carbon\CarbonImmutable;
@@ -26,6 +27,7 @@ class RolloverRunner
         private TaskGenerator $generator,
         private Ledger $ledger,
         private Bounties $bounties,
+        private PerfectDays $perfectDays,
     ) {}
 
     /**
@@ -62,8 +64,9 @@ class RolloverRunner
             $instant = $this->clock->rolloverInstant($date);
             $late = $now->gt($instant->addMinutes(self::LATE_AFTER_MINUTES));
 
-            $kidIds = $this->closeMissed($instant, $now, penalise: ! $late);
-            $kidIds = [...$kidIds, ...$this->awardPerfectDays($date->subDay())];
+            $closed = $this->closeMissed($instant, $now, penalise: ! $late);
+            $kidIds = array_map(fn (Task $task) => $task->kid_id, $closed);
+            $kidIds = [...$kidIds, ...$this->awardPerfectDays($date->subDay(), $closed)];
             $kidIds = [...$kidIds, ...$this->expireBounties($date)];
 
             if ($this->wasLive($date, $now)) {
@@ -80,27 +83,27 @@ class RolloverRunner
      * Closes every open Task whose Due Window ended by the instant as Missed,
      * posting its Missed Penalty unless told not to.
      *
-     * @return list<int> the Kids whose Tasks closed
+     * @return list<Task> the Tasks closed
      */
     private function closeMissed(CarbonImmutable $instant, CarbonImmutable $now, bool $penalise): array
     {
-        $kidIds = [];
+        $closed = [];
 
         Task::query()
             ->with('kid')
             ->where('status', TaskStatus::Open)
             ->where('due_at', '<=', $instant)
-            ->each(function (Task $task) use ($now, $penalise, &$kidIds) {
+            ->each(function (Task $task) use ($now, $penalise, &$closed) {
                 $task->update(['status' => TaskStatus::Missed, 'missed_at' => $now]);
 
                 if ($penalise && $task->missed_penalty > 0) {
                     $this->ledger->post($task->kid, LedgerReason::MissedPenalty, -$task->missed_penalty, taskId: $task->id);
                 }
 
-                $kidIds[] = $task->kid_id;
+                $closed[] = $task;
             });
 
-        return $kidIds;
+        return $closed;
     }
 
     /**
@@ -115,13 +118,28 @@ class RolloverRunner
     }
 
     /**
-     * Awards Perfect Day Bonuses for the date that just ended (ticket 11).
+     * Judges the date that just ended for every Kid with Tasks on it, and any
+     * earlier date whose carried until_next Task this Rollover closed.
      *
-     * @return list<int> the Kids awarded
+     * @param  list<Task>  $closed
+     * @return list<int> the Kids whose Perfect Day entries changed
      */
-    private function awardPerfectDays(CarbonImmutable $endedDate): array
+    private function awardPerfectDays(CarbonImmutable $endedDate, array $closed): array
     {
-        return [];
+        $days = Task::query()->whereDate('household_date', $endedDate)->distinct()->pluck('kid_id')
+            ->map(fn (int $kidId) => [$kidId, $endedDate])
+            ->concat(array_map(fn (Task $task) => [$task->kid_id, $task->household_date], $closed))
+            ->unique(fn (array $day) => $day[0].'@'.$day[1]->format('Y-m-d'));
+
+        $kidIds = [];
+
+        foreach ($days as [$kidId, $date]) {
+            if ($this->perfectDays->recompute(Kid::findOrFail($kidId), $date)) {
+                $kidIds[] = $kidId;
+            }
+        }
+
+        return $kidIds;
     }
 
     /**

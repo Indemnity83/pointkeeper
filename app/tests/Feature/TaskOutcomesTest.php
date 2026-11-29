@@ -17,7 +17,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    HouseholdSettings::current()->update(['timezone' => 'America/Los_Angeles', 'rollover_time' => '03:00']);
+    // No Perfect Day Bonus, so balances show only the Task's own entries (PerfectDayTest covers it).
+    HouseholdSettings::current()->update(['timezone' => 'America/Los_Angeles', 'rollover_time' => '03:00', 'perfect_day_bonus' => 0]);
     $this->ben = Kid::factory()->create();
     // Nov 28's Task, 5 Points, Missed Penalty 2, open until the Nov 29 Rollover (03:00 PST).
     $this->task = Task::factory()->create([

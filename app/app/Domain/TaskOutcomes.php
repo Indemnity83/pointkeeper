@@ -18,7 +18,7 @@ use InvalidArgumentException;
  */
 class TaskOutcomes
 {
-    public function __construct(private HouseholdClock $clock, private Ledger $ledger) {}
+    public function __construct(private HouseholdClock $clock, private Ledger $ledger, private PerfectDays $perfectDays) {}
 
     /** A kid's tap: open → Completed, earning the Task's Points. */
     public function complete(Task $task): ?Kid
@@ -36,6 +36,7 @@ class TaskOutcomes
 
             $task->update(['status' => TaskStatus::Completed, 'completed_at' => CarbonImmutable::now()]);
             $this->ledger->post($task->kid, LedgerReason::TaskEarned, $task->points, taskId: $task->id);
+            $this->recomputePastPerfectDay($task);
 
             return $task->kid;
         });
@@ -57,6 +58,7 @@ class TaskOutcomes
 
             $task->update(['status' => TaskStatus::Open, 'completed_at' => null]);
             $this->ledger->post($task->kid, LedgerReason::TaskUncompleted, -$task->points, taskId: $task->id);
+            $this->recomputePastPerfectDay($task);
 
             return $task->kid;
         });
@@ -89,18 +91,21 @@ class TaskOutcomes
                 'missed_at' => $outcome === TaskStatus::Missed ? CarbonImmutable::now() : null,
             ]);
             $this->ledger->post($task->kid, LedgerReason::Correction, $target - $current, taskId: $task->id, note: $note, parent: $parent);
-
-            if ($task->household_date->lt($this->clock->today())) {
-                $this->recomputePerfectDay($task->kid, $task->household_date);
-            }
+            $this->recomputePastPerfectDay($task);
 
             return $task->kid;
         });
     }
 
     /**
-     * Recomputes a past day's Perfect Day for the Kid and posts the
-     * difference (ticket 11; a no-op until then).
+     * Re-judges the Perfect Day of the Task's date once that date has rolled
+     * over, posting the difference. Today is judged at its Rollover; a past
+     * date changes when a Correction lands or a carried until_next Task resolves.
      */
-    private function recomputePerfectDay(Kid $kid, CarbonImmutable $date): void {}
+    private function recomputePastPerfectDay(Task $task): void
+    {
+        if ($task->household_date->lt($this->clock->today())) {
+            $this->perfectDays->recompute($task->kid, $task->household_date);
+        }
+    }
 }
