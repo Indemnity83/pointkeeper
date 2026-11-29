@@ -13,4 +13,19 @@ enum LedgerReason: string
     case Bounty = 'bounty';
     case CashOut = 'cash_out';
     case Adjustment = 'adjustment';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::TaskEarned => 'Chore done',
+            self::TaskUncompleted => 'Chore undone',
+            self::MissedPenalty => 'Missed Penalty',
+            self::Correction => 'Correction',
+            self::PerfectDay => 'Perfect Day',
+            self::Bonus => 'Bonus',
+            self::Bounty => 'Bounty',
+            self::CashOut => 'Cash-out',
+            self::Adjustment => 'Adjustment',
+        };
+    }
 }

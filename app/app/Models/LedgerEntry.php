@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\LedgerReason;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -25,6 +27,30 @@ class LedgerEntry extends Model
             'reason' => LedgerReason::class,
             'household_date' => 'immutable_date',
         ];
+    }
+
+    /** What the entry is for, by name: its Task's chore or its Bounty. */
+    public function subject(): ?string
+    {
+        return $this->task?->chore?->name ?? $this->bounty?->name;
+    }
+
+    /**
+     * Adds each entry's `running_balance`: the Kid's balance just after it
+     * was posted, counting entries in the order they were posted (by id).
+     *
+     * @param  Builder<LedgerEntry>  $query
+     */
+    #[Scope]
+    protected function withRunningBalance(Builder $query): void
+    {
+        $query->select('ledger_entries.*')->addSelect([
+            'running_balance' => static::query()
+                ->from('ledger_entries', 'earlier')
+                ->selectRaw('sum(earlier.points)')
+                ->whereColumn('earlier.kid_id', 'ledger_entries.kid_id')
+                ->whereColumn('earlier.id', '<=', 'ledger_entries.id'),
+        ]);
     }
 
     /** @return BelongsTo<Kid, $this> */
