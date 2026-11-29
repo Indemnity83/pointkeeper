@@ -8,6 +8,8 @@ use App\Models\Kid;
 use App\Models\Task;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Factory as Auth;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,18 +36,60 @@ class DaysOff
                 'parent_id' => $this->auth->guard()->id(),
             ]);
 
-            $today = $this->clock->today();
-
-            if ($dayOff->covers($today)) {
-                Task::query()
-                    ->whereDate('household_date', $today)
-                    ->where('status', TaskStatus::Open)
-                    ->when($kid, fn ($query) => $query->where('kid_id', $kid->id))
-                    ->delete();
+            if ($dayOff->covers($this->clock->today())) {
+                $this->openTasksToday($kid)->delete();
             }
 
             return $dayOff;
         });
+    }
+
+    /**
+     * The open Tasks for today a new Day Off for the Kid (or the household)
+     * over these dates would remove: none unless it covers today.
+     *
+     * @return Collection<int, Task>
+     */
+    public function tasksRemovedBy(?Kid $kid, CarbonImmutable $startsOn, CarbonImmutable $endsOn): Collection
+    {
+        if (! $this->clock->today()->betweenIncluded($startsOn, $endsOn)) {
+            return new Collection;
+        }
+
+        return $this->openTasksToday($kid)->get();
+    }
+
+    /**
+     * Removes what is left of a Day Off after today: an upcoming one is
+     * deleted, a current one ends today. Today stays off, since its open
+     * Tasks were removed when the Day Off was added.
+     *
+     * @throws DayOffIsPast when nothing of it is left after today
+     */
+    public function remove(DayOff $dayOff): void
+    {
+        $today = $this->clock->today();
+
+        if (! $dayOff->isRemovableOn($today)) {
+            throw DayOffIsPast::for($dayOff);
+        }
+
+        $dayOff->starts_on->greaterThan($today)
+            ? $dayOff->delete()
+            : $dayOff->update(['ends_on' => $today]);
+    }
+
+    /**
+     * Today's open Tasks for the Kid, or every Kid when it is null.
+     *
+     * @return Builder<Task>
+     */
+    private function openTasksToday(?Kid $kid): Builder
+    {
+        return Task::query()
+            ->whereDate('household_date', $this->clock->today())
+            ->where('status', TaskStatus::Open)
+            ->when($kid, fn (Builder $query) => $query->where('kid_id', $kid->id));
     }
 
     /** Whether the Kid is off on the household date, by their own Day Off or the household's. */
