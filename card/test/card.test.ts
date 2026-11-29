@@ -107,6 +107,63 @@ describe('the Board', () => {
     expect($('.celebration')).toBeNull();
   });
 
+  it('shows each open Bounty with its Points', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [])]);
+
+    expect($$('button.bounty').map((b) => b.textContent)).toEqual([expect.stringMatching(/Wash the car.*50/)]);
+  });
+
+  it('asks which kid did a tapped Bounty, then publishes the claim for that kid', () => {
+    card.hass = hassOf([kid('ava', 'Ava', []), kid('ben', 'Ben', [])]);
+
+    $('button.bounty')!.click();
+    expect(calls).toEqual([]);
+    const pick = $$('.claim button.who');
+    expect(pick.map((b) => b.textContent)).toEqual([expect.stringContaining('Ava'), expect.stringContaining('Ben')]);
+
+    pick[1]!.click();
+
+    expect(calls).toEqual([{ domain: 'mqtt', service: 'publish',
+      data: { topic: 'pointkeeper/bounty/3/complete', payload: '{"kid":"ben"}', qos: 1, retain: false } }]);
+    expect($('.claim')).toBeNull();
+  });
+
+  it('lets the kid picker be cancelled without claiming', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [])]);
+
+    $('button.bounty')!.click();
+    $('.claim button.cancel')!.click();
+
+    expect($('.claim')).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it('keeps the kid picker open across hass updates', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [])]);
+    $('button.bounty')!.click();
+
+    card.hass = hassOf([kid('ava', 'Ava', [], { points: 99 })]);
+
+    expect($('.claim')).not.toBeNull();
+  });
+
+  it('shows who is on each Rotation now and next', () => {
+    card.hass = hassOf([kid('ava', 'Ava', []), kid('ben', 'Ben', [])], {
+      ...household,
+      rotations: [
+        { chore: 'Dogs', period: 'per_week', current: 'ava', next: 'ben' },
+        { chore: 'Dishes', period: 'per_occurrence', current: 'ben', next: null },
+        { chore: 'Trash', period: 'per_week', current: null, next: null },
+      ],
+    });
+
+    expect($$('.rotation').map((r) => r.textContent)).toEqual([
+      'Dogs: Ava this week · Ben next',
+      'Dishes: Ben now',
+      'Trash: nobody this week',
+    ]);
+  });
+
   it('shows a kid on a Day Off instead of Tasks', () => {
     card.hass = hassOf([kid('cam', 'Cam', [], { day_off: true })]);
 

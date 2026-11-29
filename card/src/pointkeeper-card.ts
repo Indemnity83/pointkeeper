@@ -1,39 +1,71 @@
 // custom:pointkeeper-card — the Board on the fridge iPad. Vanilla custom element, bundled by esbuild.
 // Reads sensor.pointkeeper_* attributes from `hass`; taps publish MQTT commands via HA's mqtt.publish service.
-import { toBoard, type Board, type KidColumn, type TaskTile } from './board';
-import { taskTap } from './commands';
+import { toBoard, type Board, type BountyChip, type KidColumn, type RotationChip, type TaskTile } from './board';
+import { bountyClaim, taskTap } from './commands';
 import { ENTITY_PREFIX, HOUSEHOLD_ENTITY, type CardConfig, type Hass, type TaskAttributes } from './contract';
 
 const PENDING_FALLBACK_MS = 5000;
 const CELEBRATION_MS = 6000;
 
 const CSS = `
-  :host { display: block; }
-  ha-card, .card { display: block; padding: 12px; position: relative; }
-  .kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-  .kid h2 { margin: 0 0 8px; font-size: 28px; display: flex; align-items: center; gap: 8px; }
-  .kid h2 .bal { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--primary-text-color, #222); }
-  button.task { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; margin: 8px 0;
-    padding: 12px 16px; font: inherit; font-size: 22px; border-radius: 16px; border: 2px solid var(--divider-color, #ccc);
-    background: var(--card-background-color, #fff); color: var(--primary-text-color, #222); text-align: left;
-    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  button.task .check { font-size: 32px; width: 40px; text-align: center; }
-  button.task .carried { display: block; font-size: 14px; opacity: .7; }
-  button.task .p { margin-left: auto; font-size: 18px; opacity: .7; }
-  button.task.completed { background: var(--success-color, #43a047); color: #fff; border-color: transparent; }
-  button.task.pending { opacity: .5; }
-  .note { opacity: .6; font-size: 18px; padding: 16px 0; }
+  :host { display: block; --pk-gap: 16px; --pk-radius: var(--ha-card-border-radius, 16px);
+    --pk-text: var(--primary-text-color, #212121); --pk-muted: var(--secondary-text-color, #616161);
+    --pk-surface: var(--card-background-color, var(--ha-card-background, #fff));
+    --pk-tile: var(--secondary-background-color, #f3f4f6); --pk-line: var(--divider-color, rgba(0,0,0,.12));
+    --pk-done: var(--success-color, #43a047); --pk-accent: var(--primary-color, #03a9f4);
+    --pk-on-accent: var(--text-primary-color, #fff); }
+  ha-card, .card { display: block; padding: var(--pk-gap); position: relative; overflow: hidden;
+    color: var(--pk-text); font-family: var(--paper-font-body1_-_font-family, inherit); }
+  .kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--pk-gap); }
+  .kid { min-width: 0; }
+  .kid h2 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; display: flex; align-items: center; gap: 10px; }
+  .kid h2 .avatar { font-size: 48px; line-height: 1; }
+  .kid h2 .name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kid h2 .bal { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .kid h2 .bal small { font-size: 20px; font-weight: 500; color: var(--pk-muted); }
+  .kid h2 .bal.neg { color: var(--error-color, #db4437); }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  button:active { transform: scale(.98); }
+  button.task { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 80px; margin: 10px 0;
+    padding: 12px 16px; font-size: 26px; font-weight: 600; line-height: 1.2; border-radius: var(--pk-radius);
+    border: 3px solid var(--pk-line); background: var(--pk-tile); text-align: left; transition: background .2s, opacity .2s; }
+  button.task .check { font-size: 36px; width: 44px; flex: none; text-align: center; }
+  button.task .chore { min-width: 0; }
+  button.task .carried { display: block; font-size: 17px; font-weight: 500; color: var(--pk-muted); }
+  button.task .p { margin-left: auto; flex: none; font-size: 22px; font-weight: 700; color: var(--pk-muted); }
+  button.task.completed { background: var(--pk-done); color: #fff; border-color: transparent; }
+  button.task.completed .p, button.task.completed .carried { color: inherit; opacity: .85; }
+  button.task.pending { opacity: .55; }
+  button.task.pending .check { animation: pk-spin 1s linear infinite; }
+  .note { color: var(--pk-muted); font-size: 24px; padding: 20px 4px; }
+  .dayoff { font-size: 28px; font-weight: 600; text-align: center; padding: 28px 12px; margin: 10px 0;
+    border-radius: var(--pk-radius); background: var(--pk-tile); }
   .unavailable { opacity: .6; }
-  .celebration { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 8px; border-radius: inherit; cursor: pointer; text-align: center;
-    background: color-mix(in srgb, var(--card-background-color, #fff) 88%, transparent);
-    animation: pk-pop .4s ease-out; }
-  .celebration .burst { font-size: 96px; animation: pk-bounce 1s ease-in-out infinite alternate; }
-  .celebration .msg { font-size: 44px; font-weight: 700; color: var(--primary-text-color, #222); padding: 0 16px; }
-  @keyframes pk-pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  @keyframes pk-bounce { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-16px) rotate(8deg); } }
-  @media (prefers-reduced-motion: reduce) { .celebration, .celebration .burst { animation: none; } }
-  .strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 18px; color: var(--secondary-text-color, #555); }
+  .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px;
+    border-top: 1px solid var(--pk-line); }
+  .strip h3 { margin: 0 4px 0 0; font-size: 22px; font-weight: 700; color: var(--pk-muted); }
+  button.bounty { min-height: 72px; padding: 10px 20px; font-size: 24px; font-weight: 600; border-radius: 999px;
+    border: 3px solid var(--pk-accent); background: var(--pk-surface); }
+  button.bounty .p { font-weight: 800; color: var(--pk-accent); margin-left: 8px; }
+  .rotation { font-size: 24px; padding: 10px 18px; border-radius: 999px; background: var(--pk-tile); }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px; padding: var(--pk-gap); text-align: center; z-index: 1;
+    background: color-mix(in srgb, var(--pk-surface) 92%, transparent); animation: pk-pop .3s ease-out; }
+  .celebration { cursor: pointer; }
+  .celebration .burst { font-size: 110px; animation: pk-bounce .8s ease-in-out infinite alternate; }
+  .celebration .msg { font-size: 48px; font-weight: 800; }
+  .claim .msg { font-size: 34px; font-weight: 700; }
+  .claim .whos { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pk-gap); }
+  .claim button { min-height: 88px; min-width: 160px; padding: 12px 24px; font-size: 30px; font-weight: 700;
+    border-radius: var(--pk-radius); border: 3px solid var(--pk-line); background: var(--pk-tile); }
+  .claim button.who .avatar { font-size: 40px; margin-right: 8px; vertical-align: middle; }
+  .claim button.cancel { min-width: 0; font-size: 24px; font-weight: 500; background: none; border-color: transparent;
+    color: var(--pk-muted); }
+  @keyframes pk-pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pk-bounce { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-18px) rotate(8deg); } }
+  @keyframes pk-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .overlay, .celebration .burst, button.task.pending .check { animation: none; } }
 `;
 
 class PointkeeperCard extends HTMLElement {
@@ -47,6 +79,8 @@ class PointkeeperCard extends HTMLElement {
   /** Names of kids being celebrated right now. */
   private celebrating: string[] = [];
   private celebrationTimer?: ReturnType<typeof setTimeout>;
+  /** The Bounty whose kid picker is open. */
+  private claiming: BountyChip | null = null;
 
   static getStubConfig(): CardConfig { return {}; }
 
@@ -106,12 +140,26 @@ class PointkeeperCard extends HTMLElement {
     card.append(grid);
 
     if (board.bounties.length) {
-      card.append(strip(board.bounties.map((b) => `💰 ${b.name} +${b.points}`)));
+      const st = strip('Bounties');
+      for (const b of board.bounties) {
+        const btn = el('button', 'bounty');
+        btn.append(el('span', 'name', `💰 ${b.name}`), el('span', 'p', `+${b.points}`));
+        btn.addEventListener('click', () => { this.claiming = b; this.render(); });
+        st.append(btn);
+      }
+      card.append(st);
     }
     if (board.rotations.length) {
-      card.append(strip(board.rotations.map((r) => `🔄 ${r.chore}: ${r.current ?? 'nobody'}${r.next ? ` · ${r.next} next` : ''}`)));
+      const st = strip('This week');
+      for (const r of board.rotations) st.append(el('span', 'rotation', rotationLabel(r)));
+      card.append(st);
     }
 
+    if (this.claiming) {
+      const open = board.bounties.find((b) => b.id === this.claiming!.id);
+      if (open) card.append(this.renderClaim(open, board.kids.filter((k) => k.available)));
+      else this.claiming = null;
+    }
     if (this.celebrating.length) card.append(this.renderCelebration());
 
     const style = el('style');
@@ -135,8 +183,38 @@ class PointkeeperCard extends HTMLElement {
     this.render();
   }
 
+  private renderClaim(bounty: BountyChip, kids: KidColumn[]): HTMLElement {
+    const c = el('div', 'overlay claim');
+    c.setAttribute('role', 'dialog');
+    c.append(el('div', 'msg', `Who did “${bounty.name}”? (+${bounty.points})`));
+    const whos = el('div', 'whos');
+    for (const k of kids) {
+      const b = el('button', 'who');
+      const name = el('span', 'name', k.name);
+      if (k.color) name.style.color = k.color;
+      b.append(el('span', 'avatar', k.avatar), name);
+      b.addEventListener('click', () => this.claim(bounty, k));
+      whos.append(b);
+    }
+    const cancel = el('button', 'cancel', 'Cancel');
+    cancel.addEventListener('click', () => { this.claiming = null; this.render(); });
+    c.append(whos, cancel);
+    return c;
+  }
+
+  private async claim(bounty: BountyChip, kid: KidColumn) {
+    this.claiming = null;
+    this.render();
+    if (!this._hass) return;
+    try {
+      await this._hass.callService('mqtt', 'publish', { ...bountyClaim(bounty.id, kid.slug) });
+    } catch (e) {
+      console.error('pointkeeper-card', e);
+    }
+  }
+
   private renderCelebration(): HTMLElement {
-    const c = el('div', 'celebration');
+    const c = el('div', 'overlay celebration');
     c.setAttribute('role', 'status');
     const names = this.celebrating.join(' & ');
     c.append(el('div', 'burst', '🎉'), el('div', 'msg', `${names}: all done today!`), el('div', 'burst', '⭐'));
@@ -149,11 +227,13 @@ class PointkeeperCard extends HTMLElement {
     const name = el('span', 'name', kid.name);
     if (kid.color) name.style.color = kid.color;
     const h = el('h2');
-    h.append(el('span', 'avatar', kid.avatar), name, el('span', 'bal', kid.balance === null ? '—' : `${kid.balance} pts`));
+    const bal = el('span', kid.balance !== null && kid.balance < 0 ? 'bal neg' : 'bal', kid.balance === null ? '—' : String(kid.balance));
+    if (kid.balance !== null) bal.append(el('small', '', ' pts'));
+    h.append(el('span', 'avatar', kid.avatar), name, bal);
     col.append(h);
 
     if (!kid.available) col.append(el('div', 'note', 'Unavailable'));
-    else if (kid.dayOff) col.append(el('div', 'note', 'Day off 🌴'));
+    else if (kid.dayOff) col.append(el('div', 'dayoff', 'Day off 🌴'));
     else if (!kid.tasks.length) col.append(el('div', 'note', 'Nothing today'));
 
     for (const t of kid.tasks) {
@@ -178,10 +258,16 @@ function emptyBoard(): Board {
   return { kids: [], bounties: [], rotations: [] };
 }
 
-function strip(items: string[]): HTMLElement {
+function strip(title: string): HTMLElement {
   const s = el('div', 'strip');
-  for (const text of items) s.append(el('span', 'chip', text));
+  s.append(el('h3', '', title));
   return s;
+}
+
+/** "Dogs: Ava this week · Ben next", or "Dishes: Ben now" for a per-occurrence Rotation. */
+function rotationLabel(r: RotationChip): string {
+  const when = r.period === 'per_week' ? 'this week' : 'now';
+  return `${r.chore}: ${r.current ?? 'nobody'} ${when}${r.next ? ` · ${r.next} next` : ''}`;
 }
 
 function el(tag: string, cls = '', text?: string): HTMLElement {
