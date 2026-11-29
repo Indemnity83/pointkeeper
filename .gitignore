@@ -11,3 +11,4 @@ spikes/**/storage/
 spikes/*/vendor/
 spikes/*/node_modules/
 .claude/
+docker-compose.override.yml
