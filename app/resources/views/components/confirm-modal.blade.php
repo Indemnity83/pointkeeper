@@ -1,12 +1,18 @@
 {{--
-    A decision about something already on screen
-    (docs/ui/components/confirm-modal.md): the heading says what will happen
-    with the verb and the specifics, the optional callout what will NOT
-    happen, the body holds inputs, the `result` slot shows the outcome
-    before it happens, and the button repeats the verb, never "OK". The
-    form submits to `action`. Open and close it with Flux::modal($name).
-    `confirm-disabled` keeps the button in place for a choice that can't be
-    taken yet; `width` and `height` size a body that needs it.
+    The confirm contract for anything that moves money or cannot be undone:
+    the heading says what will happen with the verb and the specifics, the
+    optional callout says what will NOT happen (only when the controls do not
+    already say it), the body holds inputs, the `result` slot shows the
+    arithmetic before it happens, and the confirm button repeats the verb -
+    never "OK". Open and close it with Flux::modal($name) as usual.
+
+    The result line and the buttons are a footer pinned to the bottom. A
+    modal whose body changes shape as the user picks between branches passes
+    `height` (a Tailwind height class) so the window keeps one size and the
+    body scrolls if it must, instead of the modal jumping as inputs appear.
+    `confirm-disabled` keeps the footer in place for a branch that cannot be
+    taken yet; the body says why. `width` (a max-width class) widens it for
+    a body that needs the room, such as a message with its preview.
 --}}
 @props ([
     'name',
@@ -14,7 +20,10 @@
     'confirm',
     'action',
     'variant' => 'primary',
+    'cancel' => null,
     'callout' => null,
+    'calloutVariant' => 'warning',
+    'calloutIcon' => 'exclamation-triangle',
     'height' => null,
     'confirmDisabled' => false,
     'width' => 'max-w-md',
@@ -33,8 +42,8 @@
 
             @if ($callout)
                 <flux:callout
-                    variant="secondary"
-                    icon="information-circle"
+                    :variant="$calloutVariant"
+                    :icon="$calloutIcon"
                     data-test="confirm-callout"
                 >
                     <flux:callout.text>{{ $callout }}</flux:callout.text>
@@ -64,7 +73,7 @@
                     <flux:button
                         type="button"
                         variant="ghost"
-                        >{{ __('Cancel') }}</flux:button
+                        >{{ $cancel ?? __('Cancel') }}</flux:button
                     >
                 </flux:modal.close>
                 <flux:button

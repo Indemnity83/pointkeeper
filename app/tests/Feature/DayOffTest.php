@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\DayOffIsPast;
 use App\Domain\DaysOff;
 use App\Domain\HouseholdClock;
 use App\Domain\TaskGenerator;
@@ -125,3 +126,46 @@ it('says whether a Kid is off on a date, by their own Day Off or the household\'
     'another Kid\'s Day Off' => ['2026-12-04', false],
     'a household Day Off' => ['2026-12-06', true],
 ]);
+
+it('previews the open Tasks for today that a new Day Off would remove', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'America/Los_Angeles'));
+    $today = ['household_date' => HouseholdClock::date('2026-11-30')];
+    $avaOpen = Task::factory()->for($this->ava)->create($today);
+    Task::factory()->for($this->ava)->create([...$today, 'status' => TaskStatus::Completed]);
+    $benOpen = Task::factory()->for($this->ben)->create($today);
+
+    $preview = fn (?Kid $kid, string $start, string $end) => $this->daysOff
+        ->tasksRemovedBy($kid, HouseholdClock::date($start), HouseholdClock::date($end))->pluck('id')->sort()->values()->all();
+
+    expect($preview($this->ava, '2026-11-30', '2026-12-01'))->toBe([$avaOpen->id])
+        ->and($preview(null, '2026-11-29', '2026-11-30'))->toBe([$avaOpen->id, $benOpen->id])
+        ->and($preview($this->ava, '2026-12-01', '2026-12-02'))->toBe([]);
+});
+
+it('deletes an upcoming Day Off when it is removed', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'America/Los_Angeles'));
+    $dayOff = DayOff::factory()->for($this->ava)->create(['starts_on' => '2026-12-01', 'ends_on' => '2026-12-03']);
+
+    $this->daysOff->remove($dayOff);
+
+    expect(DayOff::find($dayOff->id))->toBeNull();
+});
+
+it('ends a current Day Off today when it is removed, keeping the dates already begun', function (string $startsOn) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'America/Los_Angeles'));
+    $dayOff = DayOff::factory()->for($this->ava)->create(['starts_on' => $startsOn, 'ends_on' => '2026-12-03']);
+
+    $this->daysOff->remove($dayOff);
+
+    expect($dayOff->fresh())
+        ->starts_on->toDateString()->toBe($startsOn)
+        ->ends_on->toDateString()->toBe('2026-11-30');
+})->with(['started earlier' => '2026-11-28', 'starting today' => '2026-11-30']);
+
+it('refuses to remove a Day Off with nothing left after today', function (string $endsOn) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'America/Los_Angeles'));
+    $dayOff = DayOff::factory()->for($this->ava)->create(['starts_on' => '2026-11-27', 'ends_on' => $endsOn]);
+
+    expect(fn () => $this->daysOff->remove($dayOff))->toThrow(DayOffIsPast::class)
+        ->and($dayOff->fresh()->ends_on->toDateString())->toBe($endsOn);
+})->with(['past' => '2026-11-29', 'ending today' => '2026-11-30']);
