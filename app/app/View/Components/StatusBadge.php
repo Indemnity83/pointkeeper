@@ -3,6 +3,7 @@
 namespace App\View\Components;
 
 use App\Enums\TaskStatus;
+use App\Models\Chore;
 use App\Models\Kid;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -13,8 +14,8 @@ use InvalidArgumentException;
  * status dot in the Parent Admin takes its word and color from here, so a
  * state is the same color everywhere and red means only Missed.
  *
- * Pass a model (Kid) or a status enum (TaskStatus); null renders nothing.
- * A Kid is badged only while archived or below zero.
+ * Pass a model (Kid, Chore) or a status enum (TaskStatus); null renders nothing.
+ * A Kid is badged only while archived or below zero. A Chore only while archived.
  */
 class StatusBadge extends Component
 {
@@ -42,6 +43,7 @@ class StatusBadge extends Component
                 TaskStatus::Completed => 'green',
                 TaskStatus::Missed => 'red',
             }],
+            $for instanceof Chore => $for->archived_at !== null ? ['Archived', 'zinc'] : [null, null],
             $for instanceof Kid => match (true) {
                 $for->archived_at !== null => ['Archived', 'zinc'],
                 $for->balance() < 0 => ['Below zero', 'orange'],

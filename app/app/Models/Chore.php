@@ -109,6 +109,16 @@ class Chore extends Model
         $this->update(['archived_at' => CarbonImmutable::now()]);
     }
 
+    public function unarchive(): void
+    {
+        $this->update(['archived_at' => null]);
+    }
+
+    public function schedule(): ChoreSchedule
+    {
+        return ChoreSchedule::fromRrule($this->rrule);
+    }
+
     /** @param  Builder<Chore>  $query */
     #[Scope]
     protected function active(Builder $query): void
