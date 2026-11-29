@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\HouseholdClock;
 use Carbon\CarbonImmutable;
 use Database\Factories\DayOffFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -71,7 +72,8 @@ class DayOff extends Model
     /** Its dates, as one date or a range ("Dec 24 – Dec 26"). */
     public function datesLabel(): string
     {
-        $format = fn (CarbonImmutable $date) => $date->format($date->year === now()->year ? 'D, M j' : 'D, M j, Y');
+        $year = app(HouseholdClock::class)->today()->year;
+        $format = fn (CarbonImmutable $date) => $date->format($date->year === $year ? 'D, M j' : 'D, M j, Y');
 
         return $this->starts_on->equalTo($this->ends_on)
             ? $format($this->starts_on)
