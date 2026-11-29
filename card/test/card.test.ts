@@ -51,6 +51,17 @@ describe('the Board', () => {
     expect(cols[0]!.querySelector('.avatar')!.textContent).toBe('🦄');
   });
 
+  it('marks a below-zero balance with a warning-colored (orange) hook, never red', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [], { points: 4 }), kid('ben', 'Ben', [], { points: -2 })]);
+
+    const [ava, ben] = $$('.kid .bal');
+    expect(ava!.classList.contains('neg')).toBe(false);
+    expect(ben!.classList.contains('neg')).toBe(true);
+    const css = card.shadowRoot!.querySelector('style')!.textContent!;
+    expect(css).toMatch(/\.bal\.neg\s*\{[^}]*var\(--warning-color, #[0-9a-f]{6}\)/i);
+    expect(css).not.toMatch(/error-color|#db4437/i);
+  });
+
   it('publishes a complete command when an open Task is tapped, and an uncomplete for a completed one', () => {
     card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed'), task(4, 'Brush teeth', 'completed')])]);
 
