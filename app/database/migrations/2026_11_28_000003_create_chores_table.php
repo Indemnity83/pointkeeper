@@ -25,19 +25,10 @@ return new class extends Migration
             $table->timestamp('archived_at')->nullable();
             $table->timestamps();
         });
-
-        Schema::create('chore_kid', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('chore_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('kid_id')->constrained()->cascadeOnDelete();
-            $table->unsignedInteger('position');
-            $table->unique(['chore_id', 'kid_id']);
-        });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('chore_kid');
         Schema::dropIfExists('chores');
     }
 };
