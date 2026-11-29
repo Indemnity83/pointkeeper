@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Ledger;
+use App\Enums\BountyStatus;
 use App\Enums\LedgerReason;
 use App\Enums\ListenerConnection;
 use App\Enums\TaskStatus;
@@ -30,6 +31,18 @@ it('gives the listener’s broker connection its word, green when connected', fu
 })->with([
     'connected' => [ListenerConnection::Connected, 'green'],
     'disconnected' => [ListenerConnection::Disconnected, 'orange'],
+]);
+
+it('gives each Bounty status its word, blue for Open', function (BountyStatus $status, string $color) {
+    $badge = new StatusBadge($status);
+
+    expect($badge->label)->toBe($status->label())
+        ->and($badge->color)->toBe($color);
+})->with([
+    'open' => [BountyStatus::Open, 'blue'],
+    'taken' => [BountyStatus::Taken, 'green'],
+    'expired' => [BountyStatus::Expired, 'zinc'],
+    'cancelled' => [BountyStatus::Cancelled, 'zinc'],
 ]);
 
 it('badges a kid only while below zero or archived', function () {

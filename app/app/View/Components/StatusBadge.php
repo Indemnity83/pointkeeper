@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Enums\BountyStatus;
 use App\Enums\ListenerConnection;
 use App\Enums\TaskStatus;
 use App\Models\Kid;
@@ -14,7 +15,9 @@ use InvalidArgumentException;
  * status dot in the Parent Admin takes its word and color from here, so a
  * state is the same color everywhere and red means only Missed.
  *
- * Pass a model (Kid) or a status enum (TaskStatus); null renders nothing.
+ * Pass a model (Kid) or a status enum (TaskStatus, BountyStatus,
+ * ListenerConnection); null
+ * renders nothing.
  * A Kid is badged only while archived or below zero.
  */
 class StatusBadge extends Component
@@ -42,6 +45,11 @@ class StatusBadge extends Component
                 TaskStatus::Open => 'blue',
                 TaskStatus::Completed => 'green',
                 TaskStatus::Missed => 'red',
+            }],
+            $for instanceof BountyStatus => [$for->label(), match ($for) {
+                BountyStatus::Open => 'blue',
+                BountyStatus::Taken => 'green',
+                BountyStatus::Expired, BountyStatus::Cancelled => 'zinc',
             }],
             $for instanceof ListenerConnection => [$for->label(), match ($for) {
                 ListenerConnection::Connected => 'green',

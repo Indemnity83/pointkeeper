@@ -1,7 +1,7 @@
 {{--
     One row of x-details (docs/ui/components/details.md): `label` on the
     left, the value (the slot) beside it, and `action` at the row's end
-    (Edit, Correct, History); the label over the value on a phone. The first
+    (Edit, Print, Reissue); the label over the value on a phone. The first
     row has no space above it, unless the list is `inset` in a bordered
     group, where every row is padded alike. An empty action collapses.
 --}}
