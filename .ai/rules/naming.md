@@ -10,7 +10,7 @@ paths:
 # Naming
 
 ## A glossary term is the code name
-Every concept in `GLOSSARY.md` (at the repo root, beside `app/`) is named in code by its glossary term, PascalCased or snake_cased, in the copy, the code, the routes and URLs, the MQTT wire, the stored data and the tests: `Chore`, `Task`, `Rotation`, `DayOff`, `Rollover`, `LedgerEntry`, `Bounty`, `CashOut`, `PerfectDay`, `Correction`. A glossary entry's _Avoid_ words are never used for it, in code or copy: a Task is never an assignment or occurrence, Missed is never overdue or expired, a Cash-out is never a redemption or payout, a Ledger Entry is never a transaction.
+Every concept in `GLOSSARY.md` (at the repo root) is named in code by its glossary term, PascalCased or snake_cased, in the copy, the code, the routes and URLs, the MQTT wire, the stored data and the tests: `Chore`, `Task`, `Rotation`, `DayOff`, `Rollover`, `LedgerEntry`, `Bounty`, `CashOut`, `PerfectDay`, `Correction`. A glossary entry's _Avoid_ words are never used for it, in code or copy: a Task is never an assignment or occurrence, Missed is never overdue or expired, a Cash-out is never a redemption or payout, a Ledger Entry is never a transaction.
 
 Chore and Task are distinct in code (a Chore is the standing definition, a Task one kid's instance of it on a day), but the interface says "chore" for both. "Chore Ops" always means the old Home Assistant integration Pointkeeper replaces, never this app.
 

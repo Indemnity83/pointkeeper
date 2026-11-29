@@ -1,6 +1,6 @@
 # Project Rules Index
 
-Paths are relative to the Laravel app root (`app/` in the Pointkeeper monorepo). Before planning or editing, find each row whose globs match the file's path and read that rule file.
+Paths are relative to the repository root, which is the Laravel app. Before planning or editing, find each row whose globs match the file's path and read that rule file.
 
 | Applies to | Rule file |
 | --- | --- |

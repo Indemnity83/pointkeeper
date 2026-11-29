@@ -34,9 +34,9 @@ npm run dev       # watch + serve demo.html
 ## Release
 
 HACS looks for the card file in the repository root, a root `dist/` directory, or the
-latest GitHub release's assets. The card lives in `card/`, so it ships as a release asset.
+latest GitHub release's assets. The card lives in `resources/ha/`, so it ships as a release asset.
 
-1. Bump `version` in `card/package.json` and merge it.
+1. Bump `version` in `resources/ha/package.json` and merge it.
 2. Tag that commit `card-v<version>` (for example `card-v0.2.0`) and push the tag.
 3. The **Release card** workflow checks that the tag matches the version, runs the tests,
    builds, and publishes a GitHub release with `pointkeeper-card.js` attached, marked
