@@ -65,17 +65,16 @@ class RolloverRunner
             $late = $now->gt($instant->addMinutes(self::LATE_AFTER_MINUTES));
 
             $closed = $this->closeMissed($instant, $now, penalise: ! $late);
-            $kidIds = array_map(fn (Task $task) => $task->kid_id, $closed);
-            $kidIds = [...$kidIds, ...$this->awardPerfectDays($date->subDay(), $closed)];
-            $kidIds = [...$kidIds, ...$this->expireBounties($date)];
+            $this->awardPerfectDays($date->subDay(), $closed);
+            $this->bounties->expireBefore($date);
 
             if ($this->wasLive($date, $now)) {
-                $kidIds = [...$kidIds, ...array_map(fn (Task $task) => $task->kid_id, $this->generator->generate($date))];
+                $this->generator->generate($date);
             }
 
             Rollover::create(['household_date' => $date, 'processed_at' => $now]);
 
-            return new RolloverResult([$date->format('Y-m-d')], array_values(array_unique($kidIds)));
+            return new RolloverResult([$date->format('Y-m-d')]);
         });
     }
 
@@ -122,36 +121,16 @@ class RolloverRunner
      * earlier date whose carried until_next Task this Rollover closed.
      *
      * @param  list<Task>  $closed
-     * @return list<int> the Kids whose Perfect Day entries changed
      */
-    private function awardPerfectDays(CarbonImmutable $endedDate, array $closed): array
+    private function awardPerfectDays(CarbonImmutable $endedDate, array $closed): void
     {
         $days = Task::query()->whereDate('household_date', $endedDate)->distinct()->pluck('kid_id')
             ->map(fn (int $kidId) => [$kidId, $endedDate])
             ->concat(array_map(fn (Task $task) => [$task->kid_id, $task->household_date], $closed))
             ->unique(fn (array $day) => $day[0].'@'.$day[1]->format('Y-m-d'));
 
-        $kidIds = [];
-
         foreach ($days as [$kidId, $date]) {
-            if ($this->perfectDays->recompute(Kid::findOrFail($kidId), $date)) {
-                $kidIds[] = $kidId;
-            }
+            $this->perfectDays->recompute(Kid::findOrFail($kidId), $date);
         }
-
-        return $kidIds;
-    }
-
-    /**
-     * Expires open Bounties whose last day has ended. An open Bounty belongs
-     * to no Kid, so no Kid's state changes.
-     *
-     * @return list<int> the Kids affected
-     */
-    private function expireBounties(CarbonImmutable $date): array
-    {
-        $this->bounties->expireBefore($date);
-
-        return [];
     }
 }

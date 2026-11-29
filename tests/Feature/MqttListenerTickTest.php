@@ -1,7 +1,5 @@
 <?php
 
-use App\Enums\RotationPeriod;
-use App\Models\Chore;
 use App\Models\Heartbeat;
 use App\Models\HouseholdSettings;
 use App\Models\Kid;
@@ -57,15 +55,13 @@ it('beats the heartbeat, touches the healthcheck file and catches up Rollover on
         ->and(Rollover::query()->whereDate('household_date', '2026-11-23')->exists())->toBeTrue();
 });
 
-it('republishes only the Kids a Rollover changed, and nothing on a quiet tick', function () {
-    [$ava, $ben] = Kid::factory()->count(2)->create()->all();
-    Chore::factory()->rotation(RotationPeriod::PerWeek, '2026-11-01')
-        ->create(['points' => 5, 'missed_penalty' => 2])
-        ->assignKids([$ava, $ben]);
+it('republishes everything after a Rollover, even one that changed no Kid, and nothing on a quiet tick', function () {
+    Kid::factory()->create();
 
-    tickListenerAt('2026-11-23 08:00');   // first boot: Ben's Task for Nov 23
+    tickListenerAt('2026-11-23 08:00');    // first boot: Rollover for Nov 23, no Chores
     tickListenerAt('2026-11-23 08:00:30'); // quiet
-    tickListenerAt('2026-11-24 03:05');   // Ben's Task Missed, his next one opens
+    tickListenerAt('2026-11-24 03:05');    // Rollover for Nov 24: a new household date, no Kid changed
 
-    expect($this->publisher->kidBatches)->toBe([[$ben->id], [$ben->id]]);
+    expect($this->publisher->everything)->toBe(2)
+        ->and($this->publisher->kidBatches)->toBe([]);
 });

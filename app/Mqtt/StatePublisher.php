@@ -5,7 +5,7 @@ namespace App\Mqtt;
 /**
  * Publishes Home Assistant discovery, state and attributes for the Kids and
  * the household (spec, "MQTT contract"). The listener calls it on connect,
- * on HA's birth message and after a Rollover changes Kids.
+ * on HA's birth message and after every Rollover.
  */
 interface StatePublisher
 {

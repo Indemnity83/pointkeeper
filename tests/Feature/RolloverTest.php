@@ -73,8 +73,7 @@ it('closes an open Task as Missed and posts its Missed Penalty at an on-time Rol
     $task = Task::query()->where('chore_id', $feed->id)->whereDate('household_date', '2026-11-23')->sole();
     expect($task->status)->toBe(TaskStatus::Missed)
         ->and($this->ben->balance())->toBe(-2)
-        ->and($result->dates)->toBe(['2026-11-24'])
-        ->and($result->kidIds)->toBe([$this->ben->id]);
+        ->and($result->dates)->toBe(['2026-11-24']);
 });
 
 it('treats 3 days down as a household Day Off: no Tasks for the dead days and no Missed Penalty', function () {
