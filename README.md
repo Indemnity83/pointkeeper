@@ -22,6 +22,17 @@ php artisan migrate
 php artisan test
 ```
 
+### CI
+
+`.github/workflows/app.yml` runs `php artisan test` and `vendor/bin/pint --test` on every push. It installs Flux Pro with two repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `FLUX_USERNAME` | The Flux Pro account email (the username in `auth.json`) |
+| `FLUX_LICENSE_KEY` | The Flux Pro license key (the password in `auth.json`) |
+
+Without them (a fork, say) the job is skipped with a notice rather than failing. The card has its own workflow, `.github/workflows/card.yml`.
+
 ## Running it
 
 One image (`Dockerfile`), two compose services: `web` (FrankenPHP, behind Traefik + Authentik forward-auth, no published port) and `listener` (`php artisan mqtt:listen`). The `/data` volume holds `pointkeeper.sqlite` and the `APP_KEY` generated on first start.

@@ -1,0 +1,65 @@
+name: App
+
+# The Laravel app's tests and code style. Flux Pro installs from its private
+# Composer repository with the repo secrets FLUX_USERNAME and FLUX_LICENSE_KEY
+# (README, "CI"). A fork without them skips the job with a notice, not a failure.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  credentials:
+    runs-on: ubuntu-latest
+    outputs:
+      flux: ${{ steps.check.outputs.flux }}
+    steps:
+      - id: check
+        env:
+          FLUX_USERNAME: ${{ secrets.FLUX_USERNAME }}
+          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
+        run: |
+          if [ -n "$FLUX_USERNAME" ] && [ -n "$FLUX_LICENSE_KEY" ]; then
+            echo "flux=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=App tests skipped::FLUX_USERNAME and FLUX_LICENSE_KEY are not set, so Flux Pro can't be installed. Add them as repository secrets to run the app's tests."
+            echo "flux=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: credentials
+    if: needs.credentials.outputs.flux == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pcntl, intl, zip, pdo_sqlite
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Flux Pro credentials
+        env:
+          FLUX_USERNAME: ${{ secrets.FLUX_USERNAME }}
+          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
+        run: composer config --global http-basic.composer.fluxui.dev "$FLUX_USERNAME" "$FLUX_LICENSE_KEY"
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Prepare the environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - run: php artisan test
+      - run: vendor/bin/pint --test
