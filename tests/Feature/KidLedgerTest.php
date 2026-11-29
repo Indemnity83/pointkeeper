@@ -68,6 +68,14 @@ it('shows the Ledger newest first with each entry’s running balance, linked Ta
         ->assertSee('−20 pts');
 });
 
+it('marks only a Missed Penalty in the Ledger as missed, not other Points owed back', function () {
+    $ledger = app(Ledger::class);
+    $ledger->post($this->ben, LedgerReason::MissedPenalty, -2);
+    $ledger->post($this->ben, LedgerReason::CashOut, -10, parent: $this->parent);
+
+    expect(substr_count(benPage()->html(), 'data-missed='))->toBe(1);
+});
+
 it('pages a long Ledger', function () {
     $ledger = app(Ledger::class);
     $entries = collect(range(1, 30))->map(fn () => $ledger->post($this->ben, LedgerReason::Bonus, 1));

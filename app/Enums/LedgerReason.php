@@ -28,4 +28,10 @@ enum LedgerReason: string
             self::Adjustment => 'Adjustment',
         };
     }
+
+    /** A Missed Penalty shows red; any other Points owed back is orange. */
+    public function isMissed(): bool
+    {
+        return $this === self::MissedPenalty;
+    }
 }

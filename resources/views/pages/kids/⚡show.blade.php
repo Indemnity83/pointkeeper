@@ -276,6 +276,7 @@ new class extends Component
                                         <x-points
                                             :amount="$entry->points"
                                             signed
+                                            :missed="$entry->reason->isMissed()"
                                         />
                                     </flux:table.cell>
                                     <flux:table.cell
