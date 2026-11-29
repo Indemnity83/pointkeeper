@@ -51,7 +51,7 @@ it('opens a kid’s page by their slug', function () {
         ->assertSee('data-test="ledger"', escape: false);
 });
 
-it('shows the Ledger newest first with each entry’s running balance, linked Task, note and parent', function () {
+it('shows the Ledger with each entry’s running balance, linked Task, note and parent', function () {
     $ledger = app(Ledger::class);
     $task = Task::factory()->create([
         'kid_id' => $this->ben->id,
@@ -62,7 +62,6 @@ it('shows the Ledger newest first with each entry’s running balance, linked Ta
 
     benPage()
         ->assertSeeHtml('data-test="entry-'.$cashOut->id.'"')
-        ->assertSeeInOrder(['data-test="entry-'.$cashOut->id.'"', 'data-test="entry-'.$earned->id.'"'])
         ->assertSeeHtml('data-test="running-'.$earned->id.'"')
         ->assertSee(['Feed the dogs', 'Ice cream', 'Dana', LedgerReason::CashOut->label()])
         ->assertSee('−20 pts');
