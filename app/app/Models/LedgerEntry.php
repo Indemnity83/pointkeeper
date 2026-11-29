@@ -13,7 +13,7 @@ use LogicException;
  * deleted, and anything that changes a balance is a new entry. Post
  * entries through App\Domain\Ledger.
  */
-#[Fillable(['kid_id', 'points', 'reason', 'task_id', 'bounty_id', 'parent_id', 'note'])]
+#[Fillable(['kid_id', 'points', 'reason', 'task_id', 'bounty_id', 'parent_id', 'note', 'household_date'])]
 class LedgerEntry extends Model
 {
     public const UPDATED_AT = null;
@@ -23,6 +23,7 @@ class LedgerEntry extends Model
         return [
             'points' => 'integer',
             'reason' => LedgerReason::class,
+            'household_date' => 'immutable_date',
         ];
     }
 
