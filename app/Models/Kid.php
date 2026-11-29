@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\KidFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -56,6 +57,12 @@ class Kid extends Model
         foreach (array_values($ids) as $position => $id) {
             static::whereKey($id)->update(['sort_order' => $position]);
         }
+    }
+
+    /** Archived, a Kid keeps their Ledger but leaves the Board and the active lists. */
+    public function archive(): void
+    {
+        $this->update(['archived_at' => CarbonImmutable::now()]);
     }
 
     public function isArchived(): bool

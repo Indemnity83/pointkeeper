@@ -30,3 +30,12 @@ it('keeps a Kid\'s slug when they are renamed, because it is in the MQTT topics'
 
     expect($kid->fresh()->slug)->toBe('ben');
 });
+
+it('archives a Kid, taking them out of the active Kids', function () {
+    $kid = Kid::factory()->create();
+
+    $kid->archive();
+
+    expect($kid->fresh()->isArchived())->toBeTrue()
+        ->and(Kid::active()->count())->toBe(0);
+});

@@ -101,7 +101,7 @@ new class extends Component
 
     public function archive(StatePublisher $publisher): void
     {
-        $this->kid->update(['archived_at' => now()]);
+        $this->kid->archive();
 
         $publisher->publishAll();
         Flux::modal('archive-kid')->close();
