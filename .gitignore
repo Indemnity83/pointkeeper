@@ -1,0 +1,10 @@
+.scratch/
+.DS_Store
+auth.json
+node_modules/
+vendor/
+.env
+*.sqlite
+*.sqlite-*
+spikes/**/dist/
+spikes/**/storage/

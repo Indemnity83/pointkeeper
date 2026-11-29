@@ -1,0 +1,3 @@
+# Named Pointkeeper, not ChoreOps
+
+The project began life as "ChoreOps", but Chore Ops is the existing Home Assistant integration it replaces (community.home-assistant.io/t/choreops-level-up-your-household-tasks/995326), so the name would confuse both public users and our own conversations. We chose Pointkeeper: it hints at the Ledger, and nothing in the chore or Home Assistant space uses it. The name is baked into MQTT topics (`pointkeeper/...`), entity ids (`sensor.pointkeeper_*`) and the card element (`custom:pointkeeper-card`), so renaming after the first deploy means re-creating every HA entity and dashboard reference.
