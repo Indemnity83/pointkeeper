@@ -7,6 +7,9 @@ use App\Models\HouseholdSettings;
 use App\Models\Rollover;
 use App\Models\Task;
 use App\Mqtt\ListenerStatus;
+use App\Mqtt\MqttGateway;
+use App\Mqtt\RecordingGateway;
+use App\Mqtt\Topics;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
@@ -35,6 +38,33 @@ it('saves the timezone and Rollover time', function () {
 
     expect(HouseholdSettings::current()->only('timezone', 'rollover_time'))
         ->toBe(['timezone' => 'Europe/London', 'rollover_time' => '05:30']);
+});
+
+it('republishes the household sensor when the rewards are saved, so the Board shows the new Perfect Day Bonus', function () {
+    $mqtt = new RecordingGateway;
+    $this->app->instance(MqttGateway::class, $mqtt);
+
+    settingsPage()
+        ->set('conversionRate', 10)
+        ->set('cashOutMinimum', 50)
+        ->set('perfectDayBonus', 9)
+        ->call('saveRewards')
+        ->assertHasNoErrors();
+
+    expect($mqtt->json(Topics::HOUSEHOLD_ATTRIBUTES)['perfect_day_bonus'])->toBe(9);
+});
+
+it('republishes the household sensor when the timezone changes, because it moves the household date', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-28 18:00', 'America/Los_Angeles'));
+    $mqtt = new RecordingGateway;
+    $this->app->instance(MqttGateway::class, $mqtt);
+
+    settingsPage()
+        ->set('timezone', 'Asia/Tokyo')
+        ->call('saveRollover')
+        ->assertHasNoErrors();
+
+    expect($mqtt->json(Topics::HOUSEHOLD_ATTRIBUTES)['date'])->toBe('2026-11-29');
 });
 
 it('shows the listener’s last heartbeat, its MQTT connection and the last Rollover processed', function () {

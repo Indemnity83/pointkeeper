@@ -3,6 +3,7 @@
 use App\Enums\ListenerConnection;
 use App\Models\HouseholdSettings;
 use App\Mqtt\ListenerStatus;
+use App\Mqtt\StatePublisher;
 use App\Support\MetaLine;
 use Flux\Flux;
 use Livewire\Attributes\Title;
@@ -11,7 +12,8 @@ use Livewire\Component;
 /*
  * The household settings, each section saved on its own. A new timezone or
  * Rollover time moves the next Rollover; Tasks already generated keep the
- * due_at they were given.
+ * due_at they were given. Every save republishes, because the sensors carry
+ * the household date and the Perfect Day Bonus.
  */
 new #[Title('Settings')] class extends Component
 {
@@ -36,7 +38,7 @@ new #[Title('Settings')] class extends Component
         $this->perfectDayBonus = $settings->perfect_day_bonus;
     }
 
-    public function saveRewards(): void
+    public function saveRewards(StatePublisher $publisher): void
     {
         $rules = HouseholdSettings::rules();
 
@@ -51,6 +53,7 @@ new #[Title('Settings')] class extends Component
             'cash_out_minimum' => $this->cashOutMinimum,
             'perfect_day_bonus' => $this->perfectDayBonus,
         ]);
+        $publisher->publishAll();
 
         Flux::toast(__('Saved.'), variant: 'success');
     }
@@ -68,6 +71,8 @@ new #[Title('Settings')] class extends Component
             'timezone' => $this->timezone,
             'rollover_time' => $this->rolloverTime,
         ]);
+        // Resolved after the update, so its household clock reads the new timezone.
+        app(StatePublisher::class)->publishAll();
 
         Flux::toast(__('Saved. The next Rollover uses it.'), variant: 'success');
     }
