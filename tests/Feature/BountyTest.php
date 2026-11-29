@@ -139,3 +139,16 @@ it('refuses to reverse a Bounty that is not taken', function (BountyStatus $stat
         ->and($this->bounty->fresh()->status)->toBe($status)
         ->and(LedgerEntry::count())->toBe(0);
 })->with([BountyStatus::Open, BountyStatus::Expired, BountyStatus::Cancelled]);
+
+it('sums up each status in its meta line: the last day, who took it and when, or when it was posted', function () {
+    $taker = Kid::factory()->create(['name' => 'Cam']);
+    $open = Bounty::factory()->create(['expires_on' => '2026-12-01']);
+    $taken = Bounty::factory()->create(['status' => BountyStatus::Taken, 'taken_by' => $taker->id, 'taken_at' => '2026-11-28 20:00:00']);
+    $expired = Bounty::factory()->create(['status' => BountyStatus::Expired, 'expires_on' => '2026-11-20']);
+    $cancelled = Bounty::factory()->create(['status' => BountyStatus::Cancelled]);
+
+    expect($open->meta('America/Los_Angeles'))->toContain('Tue, Dec 1')
+        ->and($taken->meta('America/Los_Angeles'))->toContain('Cam')->toContain('Nov 28, 12:00pm')
+        ->and($expired->meta('America/Los_Angeles'))->toContain('Fri, Nov 20')
+        ->and($cancelled->meta('America/Los_Angeles'))->toContain('Nov 28');
+});

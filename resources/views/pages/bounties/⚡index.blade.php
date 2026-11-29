@@ -177,14 +177,7 @@ new #[Title('Bounties')] class extends Component
                                         </x-slot:leading>
                                     @endif
                                     {{ $bounty->name }}
-                                    <x-slot:meta>
-                                        {{ match ($status) {
-                                            BountyStatus::Open => $bounty->expires_on ? __('Expires after :date', ['date' => $bounty->expires_on->format('D, M j')]) : __('No expiry'),
-                                            BountyStatus::Taken => MetaLine::join([$bounty->takenBy?->name, $bounty->taken_at?->setTimezone($timezone)->format('M j, g:ia')]),
-                                            BountyStatus::Expired => __('Expired after :date', ['date' => $bounty->expires_on?->format('D, M j')]),
-                                            BountyStatus::Cancelled => __('Posted :date', ['date' => $bounty->created_at->setTimezone($timezone)->format('M j')]),
-                                        } }}
-                                    </x-slot:meta>
+                                    <x-slot:meta>{{ $bounty->meta($timezone) }}</x-slot:meta>
                                     <x-slot:end>{{ trans_choice(':count pt|:count pts', $bounty->points) }}</x-slot:end>
                                 </x-list.item>
                             @endforeach
