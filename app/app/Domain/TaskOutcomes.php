@@ -80,15 +80,14 @@ class TaskOutcomes
                 return null;
             }
 
-            $target = $outcome === TaskStatus::Completed ? $task->points : -$task->missed_penalty;
-            $current = (int) $task->ledgerEntries()->sum('points');
+            $effect = $this->correctionEffect($task, $outcome);
 
             $task->update([
                 'status' => $outcome,
                 'completed_at' => $outcome === TaskStatus::Completed ? CarbonImmutable::now() : null,
                 'missed_at' => $outcome === TaskStatus::Missed ? CarbonImmutable::now() : null,
             ]);
-            $this->ledger->post($task->kid, LedgerReason::Correction, $target - $current, taskId: $task->id, note: $note, parent: $parent);
+            $this->ledger->post($task->kid, LedgerReason::Correction, $effect, taskId: $task->id, note: $note, parent: $parent);
 
             if ($task->household_date->lt($this->clock->today())) {
                 $this->recomputePerfectDay($task->kid, $task->household_date);
@@ -96,6 +95,17 @@ class TaskOutcomes
 
             return $task->kid;
         });
+    }
+
+    /**
+     * What a Correction to the outcome would change the Kid's balance by: what
+     * the outcome totals on the Ledger less what the Task already has there.
+     */
+    public function correctionEffect(Task $task, TaskStatus $outcome): int
+    {
+        $target = $outcome === TaskStatus::Completed ? $task->points : -$task->missed_penalty;
+
+        return $target - (int) $task->ledgerEntries()->sum('points');
     }
 
     /**

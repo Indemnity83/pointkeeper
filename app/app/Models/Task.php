@@ -6,6 +6,8 @@ use App\Enums\TaskStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,5 +58,55 @@ class Task extends Model
     public function ledgerEntries(): HasMany
     {
         return $this->hasMany(LedgerEntry::class);
+    }
+
+    /**
+     * The outcomes a Correction can set the Task to: Completed or Missed,
+     * whichever it isn't.
+     *
+     * @return list<TaskStatus>
+     */
+    public function correctionOutcomes(): array
+    {
+        return array_values(array_filter(
+            [TaskStatus::Completed, TaskStatus::Missed],
+            fn (TaskStatus $outcome) => $outcome !== $this->status,
+        ));
+    }
+
+    /**
+     * Whether the Task is carried on the household date: from an earlier date
+     * and still open (only an `until_next` Task outlives its own date).
+     */
+    public function isCarriedOn(CarbonImmutable $date): bool
+    {
+        return $this->status === TaskStatus::Open && $this->household_date->lt($date);
+    }
+
+    /**
+     * The Tasks a household date shows: its own, plus earlier ones still open
+     * (carried), as the Board lists them.
+     *
+     * @param  Builder<Task>  $query
+     */
+    #[Scope]
+    protected function showingOn(Builder $query, CarbonImmutable $date): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereDate('household_date', $date)
+            ->orWhere(fn (Builder $query) => $query
+                ->whereDate('household_date', '<', $date)
+                ->where('status', TaskStatus::Open)));
+    }
+
+    /**
+     * The Tasks of the household dates from `$from` up to, not including, `$until`.
+     *
+     * @param  Builder<Task>  $query
+     */
+    #[Scope]
+    protected function between(Builder $query, CarbonImmutable $from, CarbonImmutable $until): void
+    {
+        $query->whereDate('household_date', '>=', $from)->whereDate('household_date', '<', $until);
     }
 }

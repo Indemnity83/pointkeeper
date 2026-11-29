@@ -31,14 +31,35 @@ class Kid extends Model
         return $this->hasMany(LedgerEntry::class);
     }
 
+    /** @return HasMany<Task, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
     /** The sum of the Kid's Ledger Entries; it may be negative. */
     public function balance(): int
     {
+        if (array_key_exists('balance', $this->attributes)) {
+            return (int) $this->attributes['balance'];
+        }
+
         if ($this->relationLoaded('ledgerEntries')) {
             return (int) $this->ledgerEntries->sum('points');
         }
 
         return (int) $this->ledgerEntries()->sum('points');
+    }
+
+    /**
+     * The Kids not archived, in the household's order.
+     *
+     * @param  Builder<Kid>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->whereNull('archived_at')->orderBy('sort_order')->orderBy('name');
     }
 
     /**
