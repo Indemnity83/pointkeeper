@@ -1,0 +1,33 @@
+.git
+.github
+.claude
+.scratch
+.env
+.env.*
+!.env.example
+auth.json
+vendor
+**/node_modules
+public/build
+public/hot
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/listener.heartbeat
+database/*.sqlite*
+.phpunit.cache
+.phpunit.result.cache
+tests
+docs
+.ai
+# The Lovelace card ships through HACS, not this image.
+resources/ha
+hacs.json
+# Repo files the app doesn't run.
+docker/mosquitto
+docker-compose*.yml
+compose.override.example.yml
+CLAUDE.md
+GLOSSARY.md
+README.md

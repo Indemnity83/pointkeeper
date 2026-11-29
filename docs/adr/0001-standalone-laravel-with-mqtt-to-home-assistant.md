@@ -4,8 +4,8 @@ Pointkeeper runs as a standalone Laravel app (Livewire + Flux for the Parent Adm
 
 ## Considered Options
 
-- **Node + TypeScript HA add-on** (spiked in `spikes/node-addon/`): one process, 47 MB image, 65 MiB idle, MQTT credentials from the Supervisor — but a hand-built admin estimated at 1.5–3 weeks, and parent phones would need the VPN to reach the Ingress panel.
-- **Filament for the Parent Admin** (spiked in `spikes/laravel/`): the fastest admin (est. 3–5 days), rejected as clunky in favour of Livewire + Flux following the Bad Moon Shooting design language.
+- **Node + TypeScript HA add-on** (spiked in `spikes/node-addon/`, since removed; it lives in git history, e.g. `git show 38a1938:spikes/node-addon`): one process, 47 MB image, 65 MiB idle, MQTT credentials from the Supervisor — but a hand-built admin estimated at 1.5–3 weeks, and parent phones would need the VPN to reach the Ingress panel.
+- **Filament for the Parent Admin** (spiked in `spikes/laravel/`, likewise removed and in git history): the fastest admin (est. 3–5 days), rejected as clunky in favour of Livewire + Flux following the Bad Moon Shooting design language.
 - **Laravel as an HA add-on**: multi-process inside one container plus an unverified Livewire-under-Ingress path-prefix risk.
 - **Card calling the app's REST API directly**: needs CORS, an app URL reachable from the iPad, and an API token stored in card config readable by any HA user.
 
