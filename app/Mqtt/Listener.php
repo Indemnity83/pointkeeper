@@ -73,8 +73,10 @@ class Listener
     /**
      * One tick: beat the heartbeat (the healthcheck file and the record the
      * Rollover reads to spot downtime), refresh the connected marker if the
-     * broker connection is up, catch up Rollover and republish the Kids it
-     * changed. It ticks while disconnected too; only the marker goes stale.
+     * broker connection is up, catch up Rollover and, if it processed a date,
+     * republish everything: a new household date changes the date, Day Offs
+     * and Rotations of every sensor, whether or not any Kid's Tasks changed.
+     * It ticks while disconnected too; only the marker goes stale.
      */
     public function tick(): RolloverResult
     {
@@ -87,8 +89,8 @@ class Listener
 
         $result = app(RolloverRunner::class)->catchUp();
 
-        if ($result->kidIds !== []) {
-            app(StatePublisher::class)->publishKids($result->kidIds);
+        if (! $result->isEmpty()) {
+            app(StatePublisher::class)->publishAll();
         }
 
         return $result;

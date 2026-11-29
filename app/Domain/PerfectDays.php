@@ -32,7 +32,7 @@ class PerfectDays
      */
     public function recompute(Kid $kid, CarbonImmutable $date): bool
     {
-        $tasks = Task::query()->where('kid_id', $kid->id)->whereDate('household_date', $date)->get();
+        $tasks = Task::query()->notCancelled()->where('kid_id', $kid->id)->whereDate('household_date', $date)->get();
 
         $held = (int) LedgerEntry::query()
             ->where('kid_id', $kid->id)

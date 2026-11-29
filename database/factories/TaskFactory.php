@@ -24,6 +24,7 @@ class TaskFactory extends Factory
             'household_date' => '2026-11-30',
             'points' => 1,
             'missed_penalty' => 0,
+            'penalty_waived' => false,
             'status' => TaskStatus::Open,
             'due_at' => '2026-12-01 11:00:00',
             'completed_at' => null,

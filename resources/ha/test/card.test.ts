@@ -8,7 +8,7 @@ const task = (id: number, chore: string, status: TaskAttributes['status'] = 'ope
   ({ id, chore, points: 2, status, due, carried });
 
 const kid = (slug: string, name: string, tasks: TaskAttributes[], extra: Partial<KidAttributes> = {}): KidAttributes =>
-  ({ kid: slug, name, color: '#123456', avatar: '🦄', points: 10, date: '2026-11-28', day_off: false, tasks, ...extra });
+  ({ kid: slug, name, color: '#123456', avatar: '🦄', order: 0, points: 10, date: '2026-11-28', day_off: false, tasks, ...extra });
 
 const household: HouseholdAttributes = {
   date: '2026-11-28', perfect_day_bonus: 5,
@@ -89,6 +89,23 @@ describe('the Board', () => {
 
     vi.advanceTimersByTime(5000);
     expect(taskButton('Dishes').classList).not.toContain('pending');
+  });
+
+  it("keeps a second tap on the same Task pending for its own 5 s, not the first tap's", () => {
+    vi.useFakeTimers();
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed')])]);
+
+    taskButton('Make bed').click();
+    vi.advanceTimersByTime(1000);
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed', 'completed')])]);
+    vi.advanceTimersByTime(2000);
+    taskButton('Make bed').click(); // un-tap at 3 s
+
+    vi.advanceTimersByTime(2500); // the first tap's 5 s are up
+    expect(taskButton('Make bed').classList).toContain('pending');
+
+    vi.advanceTimersByTime(2500); // the second tap's 5 s are up
+    expect(taskButton('Make bed').classList).not.toContain('pending');
   });
 
   it('labels carried Tasks as from an earlier day', () => {

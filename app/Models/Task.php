@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'chore_id', 'kid_id', 'household_date', 'points', 'missed_penalty',
-    'status', 'due_at', 'completed_at', 'missed_at',
+    'penalty_waived', 'status', 'due_at', 'completed_at', 'missed_at',
 ])]
 class Task extends Model
 {
@@ -35,11 +35,21 @@ class Task extends Model
             'household_date' => 'immutable_date',
             'points' => 'integer',
             'missed_penalty' => 'integer',
+            'penalty_waived' => 'boolean',
             'status' => TaskStatus::class,
             'due_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'missed_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * What the Task totals on the Ledger as Missed: minus its Missed Penalty,
+     * or nothing when downtime waived the penalty.
+     */
+    public function missedTotal(): int
+    {
+        return $this->penalty_waived ? 0 : -$this->missed_penalty;
     }
 
     /** @return BelongsTo<Chore, $this> */
@@ -85,7 +95,7 @@ class Task extends Model
 
     /**
      * The Tasks a household date shows: its own, plus earlier ones still open
-     * (carried), as the Board lists them.
+     * (carried), as the Board lists them. A Cancelled Task never shows.
      *
      * @param  Builder<Task>  $query
      */
@@ -93,20 +103,32 @@ class Task extends Model
     protected function showingOn(Builder $query, CarbonImmutable $date): void
     {
         $query->where(fn (Builder $query) => $query
-            ->whereDate('household_date', $date)
+            ->where(fn (Builder $query) => $query->notCancelled()->whereDate('household_date', $date))
             ->orWhere(fn (Builder $query) => $query
                 ->whereDate('household_date', '<', $date)
                 ->where('status', TaskStatus::Open)));
     }
 
     /**
-     * The Tasks of the household dates from `$from` up to, not including, `$until`.
+     * The Tasks of the household dates from `$from` up to, not including,
+     * `$until`, leaving out Cancelled ones.
      *
      * @param  Builder<Task>  $query
      */
     #[Scope]
     protected function between(Builder $query, CarbonImmutable $from, CarbonImmutable $until): void
     {
-        $query->whereDate('household_date', '>=', $from)->whereDate('household_date', '<', $until);
+        $query->notCancelled()->whereDate('household_date', '>=', $from)->whereDate('household_date', '<', $until);
+    }
+
+    /**
+     * Every Task but the Cancelled: the ones that count.
+     *
+     * @param  Builder<Task>  $query
+     */
+    #[Scope]
+    protected function notCancelled(Builder $query): void
+    {
+        $query->where('status', '!=', TaskStatus::Cancelled);
     }
 }

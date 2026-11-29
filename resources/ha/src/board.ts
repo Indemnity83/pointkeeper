@@ -1,7 +1,7 @@
 // Maps what HA hands the card (`hass` + card config) to a view-model the element renders.
 import {
   ENTITY_PREFIX, HOUSEHOLD_ENTITY,
-  type BountyAttributes, type CardConfig, type Hass, type HouseholdAttributes, type KidAttributes,
+  type BountyAttributes, type CardConfig, type Hass, type HassEntity, type HouseholdAttributes, type KidAttributes,
   type RotationAttributes, type TaskAttributes,
 } from './contract';
 
@@ -49,37 +49,65 @@ export interface Board {
 
 export function toBoard(hass: Hass, config: CardConfig, tapped: Tapped = new Map()): Board {
   const household = (hass.states[HOUSEHOLD_ENTITY]?.attributes ?? {}) as Partial<HouseholdAttributes>;
+  const kids = kidEntities(hass);
+  const names = new Map(kids.map(({ slug, entity }) => [slug, entity.attributes.name]));
+  const kidName = (slug: string | null): string | null => {
+    if (slug === null) return null;
+    const name = names.get(slug);
+    return typeof name === 'string' ? name : slug;
+  };
   return {
-    kids: kidEntityIds(hass, config).map((id) => toKid(hass, id, tapped)),
+    kids: chooseKids(kids, config).map((k) => toKid(k, tapped)),
     bounties: (household.bounties ?? []).map(({ id, name, points, expires }) => ({ id, name, points, expires })),
     rotations: (household.rotations ?? []).map((r) => ({
       chore: r.chore,
       period: r.period,
-      current: kidName(hass, r.current),
-      next: kidName(hass, r.next),
+      current: kidName(r.current),
+      next: kidName(r.next),
     })),
   };
 }
 
-function kidName(hass: Hass, slug: string | null): string | null {
-  if (slug === null) return null;
-  const name = hass.states[ENTITY_PREFIX + slug]?.attributes.name;
-  return typeof name === 'string' ? name : slug;
+interface KidEntity {
+  entityId: string;
+  /** The Kid's slug, as the listener knows it. */
+  slug: string;
+  /** The household's kid order; a sensor without attributes sorts last. */
+  order: number;
+  entity: HassEntity;
 }
 
-function kidEntityIds(hass: Hass, config: CardConfig): string[] {
-  if (config.kids?.length) {
-    return config.kids.map((slug) => ENTITY_PREFIX + slug).filter((id) => id in hass.states);
-  }
+/**
+ * Every kid sensor, in the household's order (then by entity id). Its slug is the attributes' `kid`; the entity id is only a
+ * fallback while the sensor is unavailable and has no attributes, because a
+ * parent can rename the entity in Home Assistant.
+ */
+function kidEntities(hass: Hass): KidEntity[] {
   return Object.keys(hass.states)
     .filter((id) => id.startsWith(ENTITY_PREFIX) && id !== HOUSEHOLD_ENTITY)
-    .sort();
+    .sort()
+    .map((entityId) => {
+      const entity = hass.states[entityId]!;
+      const { kid, order } = entity.attributes;
+      return {
+        entityId,
+        entity,
+        slug: typeof kid === 'string' ? kid : entityId.slice(ENTITY_PREFIX.length),
+        order: typeof order === 'number' ? order : Number.POSITIVE_INFINITY,
+      };
+    })
+    .sort((a, b) => a.order - b.order);
 }
 
-function toKid(hass: Hass, entityId: string, tapped: Tapped): KidColumn {
-  const entity = hass.states[entityId]!;
+function chooseKids(kids: KidEntity[], config: CardConfig): KidEntity[] {
+  if (config.kids?.length) {
+    return config.kids.flatMap((slug) => kids.filter((k) => k.slug === slug));
+  }
+  return kids;
+}
+
+function toKid({ entityId, slug, entity }: KidEntity, tapped: Tapped): KidColumn {
   const a = entity.attributes as Partial<KidAttributes>;
-  const slug = entityId.slice(ENTITY_PREFIX.length);
   const balance = Number.parseInt(entity.state, 10);
   const available = !Number.isNaN(balance);
   const dayOff = available && a.day_off === true;

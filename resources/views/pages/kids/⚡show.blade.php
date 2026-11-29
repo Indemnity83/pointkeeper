@@ -101,7 +101,7 @@ new class extends Component
 
     public function archive(StatePublisher $publisher): void
     {
-        $this->kid->update(['archived_at' => now()]);
+        $this->kid->archive();
 
         $publisher->publishAll();
         Flux::modal('archive-kid')->close();
@@ -276,6 +276,7 @@ new class extends Component
                                         <x-points
                                             :amount="$entry->points"
                                             signed
+                                            :missed="$entry->reason->isMissed()"
                                         />
                                     </flux:table.cell>
                                     <flux:table.cell

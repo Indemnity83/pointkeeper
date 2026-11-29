@@ -104,6 +104,11 @@ class Chore extends Model
         return $this;
     }
 
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
     public function archive(): void
     {
         $this->update(['archived_at' => CarbonImmutable::now()]);

@@ -73,6 +73,8 @@ class PointkeeperCard extends HTMLElement {
   private config: CardConfig = {};
   /** Optimistic taps waiting for the retained attributes to confirm: Task id → status when tapped. */
   private tapped = new Map<number, TaskAttributes['status']>();
+  /** Task id → its latest tap, so an earlier tap's fallback timer can't clear a later one. */
+  private tapTokens = new Map<number, object>();
   private lastKey = '';
   /** Kid slug → whether they were all done at the last render; kids not yet seen can't be celebrated. */
   private wasAllDone = new Map<string, boolean>();
@@ -109,17 +111,25 @@ class PointkeeperCard extends HTMLElement {
   private async tap(task: TaskTile) {
     if (!this._hass || task.pending) return;
     const status = task.completed ? 'completed' : 'open';
+    const token = {};
     this.tapped.set(task.id, status);
+    this.tapTokens.set(task.id, token);
     this.render();
     // Fallback: if the listener refuses or never answers, stop showing pending.
-    setTimeout(() => { if (this.tapped.delete(task.id)) this.render(); }, PENDING_FALLBACK_MS);
+    setTimeout(() => this.forgetTap(task.id, token), PENDING_FALLBACK_MS);
     try {
       await this._hass.callService('mqtt', 'publish', { ...taskTap(task) });
     } catch (e) {
-      this.tapped.delete(task.id);
-      this.render();
+      this.forgetTap(task.id, token);
       console.error('pointkeeper-card', e);
     }
+  }
+
+  /** Stops showing this tap as pending, unless the Task has been tapped again since. */
+  private forgetTap(taskId: number, token: object) {
+    if (this.tapTokens.get(taskId) !== token) return;
+    this.tapTokens.delete(taskId);
+    if (this.tapped.delete(taskId)) this.render();
   }
 
   private render() {
@@ -250,7 +260,12 @@ class PointkeeperCard extends HTMLElement {
   /** Taps whose Task now shows a different status (or has gone) are confirmed. */
   private forgetConfirmedTaps(board: Board) {
     const stillPending = new Set(board.kids.flatMap((k) => k.tasks.filter((t) => t.pending).map((t) => t.id)));
-    for (const id of this.tapped.keys()) if (!stillPending.has(id)) this.tapped.delete(id);
+    for (const id of this.tapped.keys()) {
+      if (!stillPending.has(id)) {
+        this.tapped.delete(id);
+        this.tapTokens.delete(id);
+      }
+    }
   }
 }
 

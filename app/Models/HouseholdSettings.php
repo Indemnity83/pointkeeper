@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Domain\HouseholdClock;
-use DateTimeZone;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,11 +24,16 @@ class HouseholdSettings extends Model
         return static::firstOrCreate(['id' => 1], static::defaults());
     }
 
-    /** @return array<string, string|int> */
+    /**
+     * Plain values, never read from the environment: after the first run the
+     * Settings screen is the only thing that changes them.
+     *
+     * @return array<string, string|int>
+     */
     public static function defaults(): array
     {
         return [
-            'timezone' => static::containerTimezone(),
+            'timezone' => 'America/Los_Angeles',
             'rollover_time' => '03:00',
             'conversion_rate' => 10,
             'cash_out_minimum' => 1,
@@ -52,17 +56,6 @@ class HouseholdSettings extends Model
             'cash_out_minimum' => ['required', 'integer', 'min:0'],
             'perfect_day_bonus' => ['required', 'integer', 'min:0'],
         ];
-    }
-
-    /**
-     * The timezone the container runs with (its TZ), as a first guess at the household's.
-     * It seeds the stored setting once; after that only the Settings screen changes it.
-     */
-    private static function containerTimezone(): string
-    {
-        $tz = getenv('TZ');
-
-        return is_string($tz) && in_array($tz, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true) ? $tz : 'UTC';
     }
 
     public function clock(): HouseholdClock

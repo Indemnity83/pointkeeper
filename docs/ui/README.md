@@ -28,8 +28,10 @@ The decisions behind these rules are in `.ai/rules/` (`views.md`, `components.md
 | Component                                            | What it's for                                                                                                                     |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | [`x-sections`](components/sections.md)               | Details in two-column sections, with `x-section`, `x-fields` and `x-fields.actions`                                               |
+| [`x-fields`](components/fields.md)                   | A form's fields on a six-column grid, and its actions under them                                                                  |
 | [`x-list`](components/list.md)                       | The stacked list: rows that each open something                                                                                   |
 | [`x-attachments`](components/attachments.md)         | The bordered list: a short list with one action a row, and its drag handle                                                        |
+| [`x-drag-handle`](components/drag-handle.md)         | A row's drag handle in a sortable list or table, with Alt+↑ / Alt+↓ from the keyboard                                             |
 | [`x-section-band`](components/section-band.md)       | A section's name on a gray band, with its small plus buttons                                                                      |
 | [`x-group`](components/group.md)                     | A block of a one-page record in a bordered group, headed by its band                                                              |
 | [`x-activity`](components/activity.md)               | A record's Activity feed: its entries and the message row at its foot                                                             |

@@ -4,6 +4,8 @@ use App\Domain\DayOffIsPast;
 use App\Domain\DaysOff;
 use App\Domain\HouseholdClock;
 use App\Domain\TaskGenerator;
+use App\Domain\TaskOutcomeRefused;
+use App\Domain\TaskOutcomes;
 use App\Enums\RotationPeriod;
 use App\Enums\TaskStatus;
 use App\Models\Chore;
@@ -92,6 +94,21 @@ it('removes only the open Tasks for today of the Kids a new Day Off covers, with
         ->and(LedgerEntry::count())->toBe(0);
 });
 
+it('cancels, rather than deletes, an open Task for today that has Ledger Entries, so they keep their Task', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'America/Los_Angeles'));
+    $task = Task::factory()->for($this->ava)->create(['household_date' => HouseholdClock::date('2026-11-30'), 'due_at' => '2026-12-01 11:00:00']);
+    $outcomes = app(TaskOutcomes::class);
+    $outcomes->complete($task);
+    $outcomes->uncomplete($task); // a tap and an un-tap: open again, two entries netting zero
+
+    $this->daysOff->add($this->ava, HouseholdClock::date('2026-11-30'), HouseholdClock::date('2026-11-30'));
+
+    expect($task->fresh()->status)->toBe(TaskStatus::Cancelled)
+        ->and(LedgerEntry::where('task_id', $task->id)->count())->toBe(2)
+        ->and(Task::showingOn(HouseholdClock::date('2026-11-30'))->count())->toBe(0)
+        ->and(fn () => $outcomes->complete($task))->toThrow(TaskOutcomeRefused::class);
+});
+
 it('removes every Kid\'s open Tasks for today when a household Day Off covers today', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'America/Los_Angeles'));
     $today = ['household_date' => HouseholdClock::date('2026-11-30')];
@@ -169,3 +186,13 @@ it('refuses to remove a Day Off with nothing left after today', function (string
     expect(fn () => $this->daysOff->remove($dayOff))->toThrow(DayOffIsPast::class)
         ->and($dayOff->fresh()->ends_on->toDateString())->toBe($endsOn);
 })->with(['past' => '2026-11-29', 'ending today' => '2026-11-30']);
+
+it('labels its dates without the year in the household\'s current year, by the household clock', function (string $local, string $label) {
+    $this->travelTo(CarbonImmutable::parse($local, 'America/Los_Angeles'));
+    $dayOff = DayOff::factory()->create(['starts_on' => '2026-12-31', 'ends_on' => '2026-12-31']);
+
+    expect($dayOff->datesLabel())->toBe($label);
+})->with([
+    'New Year\'s Eve evening, already next year in UTC' => ['2026-12-31 20:00', 'Thu, Dec 31'],
+    'the next year' => ['2027-01-02 12:00', 'Thu, Dec 31, 2026'],
+]);

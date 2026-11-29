@@ -33,6 +33,7 @@ beforeEach(function () {
 });
 
 it('publishes a kid’s balance as state and the spec’s attributes, retained', function () {
+    $this->ben->update(['sort_order' => 3]);
     app(Ledger::class)->post($this->ben, LedgerReason::Adjustment, 42);
     $feed = Chore::factory()->create(['name' => 'Feed the dogs', 'points' => 5]);
     $task = Task::factory()->create([
@@ -53,6 +54,7 @@ it('publishes a kid’s balance as state and the spec’s attributes, retained',
             'name' => 'Ben',
             'color' => '#4f46e5',
             'avatar' => '🦖',
+            'order' => 3,
             'points' => 42,
             'date' => '2026-11-28',
             'day_off' => false,

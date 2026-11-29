@@ -19,3 +19,11 @@ it('marks a figure below zero, with its minus sign', function () {
         ->toContain('−40 pts')
         ->toContain('data-negative');
 });
+
+it('marks a Missed figure as missed as well as negative, so it shows red rather than orange', function () {
+    expect(Blade::render('<x-points :amount="-2" signed missed />'))
+        ->toContain('data-missed')
+        ->toContain('data-negative');
+
+    expect(Blade::render('<x-points :amount="-2" signed />'))->not->toContain('data-missed');
+});

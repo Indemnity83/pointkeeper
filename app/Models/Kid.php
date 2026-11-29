@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\KidFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -56,6 +57,12 @@ class Kid extends Model
         foreach (array_values($ids) as $position => $id) {
             static::whereKey($id)->update(['sort_order' => $position]);
         }
+    }
+
+    /** Archived, a Kid keeps their Ledger but leaves the Board and the active lists. */
+    public function archive(): void
+    {
+        $this->update(['archived_at' => CarbonImmutable::now()]);
     }
 
     public function isArchived(): bool
@@ -118,7 +125,8 @@ class Kid extends Model
 
     /**
      * The slug is set once, on creation, and never follows a rename: it is in
-     * the MQTT topics and Home Assistant's unique_id.
+     * the MQTT topics and Home Assistant's unique_id and entity id, so it is
+     * only `[a-z0-9_]`, which is all an entity's object id may contain.
      */
     protected static function booted(): void
     {
@@ -129,11 +137,11 @@ class Kid extends Model
 
     private static function uniqueSlugFor(string $name): string
     {
-        $base = Str::slug($name);
+        $base = Str::slug($name, '_');
         $slug = $base;
 
         for ($n = 2; static::where('slug', $slug)->exists(); $n++) {
-            $slug = "{$base}-{$n}";
+            $slug = "{$base}_{$n}";
         }
 
         return $slug;

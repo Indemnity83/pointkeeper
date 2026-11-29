@@ -47,8 +47,18 @@ ENV XDG_DATA_HOME=/var/lib/caddy/data XDG_CONFIG_HOME=/var/lib/caddy/config \
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative \
  && php artisan package:discover \
  && rm -rf /usr/local/bin/composer /tmp/composer /data /config \
- && mkdir -p /data storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+ && mkdir -p /data /var/lib/caddy/data /var/lib/caddy/config \
+    storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && chmod +x docker/entrypoint.sh
+
+# Both processes run as an unprivileged user that owns only what they write:
+# the data volume, Caddy's state, storage/ and bootstrap/cache. :8080 needs no
+# privilege to bind. /data is chowned before VOLUME, so a new named volume
+# starts out owned by this user.
+RUN addgroup -S -g 1000 pointkeeper \
+ && adduser -S -D -H -u 1000 -G pointkeeper -h /app pointkeeper \
+ && chown -R pointkeeper:pointkeeper /data /var/lib/caddy storage bootstrap/cache
+USER pointkeeper
 
 VOLUME /data
 EXPOSE 8080

@@ -22,17 +22,17 @@ class Bounties
     public function complete(Bounty $bounty, Kid $kid): bool
     {
         return DB::transaction(function () use ($bounty, $kid) {
-            $claimed = $this->transition($bounty, ['status' => BountyStatus::Open], [
+            $taken = $this->transition($bounty, ['status' => BountyStatus::Open], [
                 'status' => BountyStatus::Taken,
                 'taken_by' => $kid->id,
                 'taken_at' => CarbonImmutable::now(),
             ]);
 
-            if ($claimed) {
+            if ($taken) {
                 $this->ledger->post($kid, LedgerReason::Bounty, $bounty->points, bountyId: $bounty->id);
             }
 
-            return $claimed;
+            return $taken;
         });
     }
 

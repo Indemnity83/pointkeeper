@@ -23,6 +23,19 @@ final class Topics
     /** Household sensor attributes (JSON). */
     public const HOUSEHOLD_ATTRIBUTES = 'pointkeeper/household/attributes';
 
+    /**
+     * Matches a topic against a subscription filter with `+` wildcards; returns
+     * what each `+` stands for, in order, or null when it doesn't match.
+     *
+     * @return list<string>|null
+     */
+    public static function match(string $filter, string $topic): ?array
+    {
+        $pattern = '#^'.str_replace('\\+', '([^/]+)', preg_quote($filter, '#')).'$#';
+
+        return preg_match($pattern, $topic, $levels) ? array_slice($levels, 1) : null;
+    }
+
     /** A sensor's Home Assistant discovery config, retained; an empty payload removes the entity. */
     public static function sensorConfig(string $uniqueId): string
     {

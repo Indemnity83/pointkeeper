@@ -4,26 +4,16 @@ namespace App\Domain;
 
 /**
  * What one or more Rollovers did: the household dates processed (Y-m-d, in
- * order) and the Kids whose state changed, so the listener knows what to
- * republish.
+ * order). Any date processed means the listener republishes everything.
  */
 final readonly class RolloverResult
 {
-    /**
-     * @param  list<string>  $dates
-     * @param  list<int>  $kidIds
-     */
-    public function __construct(
-        public array $dates = [],
-        public array $kidIds = [],
-    ) {}
+    /** @param  list<string>  $dates */
+    public function __construct(public array $dates = []) {}
 
     public function merge(self $other): self
     {
-        return new self(
-            [...$this->dates, ...$other->dates],
-            array_values(array_unique([...$this->kidIds, ...$other->kidIds])),
-        );
+        return new self([...$this->dates, ...$other->dates]);
     }
 
     public function isEmpty(): bool

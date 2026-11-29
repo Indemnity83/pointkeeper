@@ -21,7 +21,7 @@ How a Chore's Tasks are handed out: **Each** (every listed kid gets their own Ta
 _Avoid_: Ownership, sharing
 
 **Day Off**:
-A date range, for one kid or the whole household, on which no Tasks are created for them. A Rotation passes over a kid on a Day Off to the next kid in line. Days the system itself was down count as a household Day Off, and Tasks left open across that downtime close without a Missed Penalty.
+A date range, for one kid or the whole household, on which no Tasks are created for them. Adding one that covers today takes away today's open Tasks (a Task already on the Ledger is kept as Cancelled, never shown or judged). A Rotation passes over a kid on a Day Off to the next kid in line. Days the system itself was down count as a household Day Off, and Tasks left open across that downtime close without a Missed Penalty.
 _Avoid_: Vacation, skip day, holiday
 
 **Rollover**:

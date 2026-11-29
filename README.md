@@ -22,6 +22,17 @@ php artisan migrate
 php artisan test
 ```
 
+### CI
+
+`.github/workflows/app.yml` runs `php artisan test` and `vendor/bin/pint --test` on every push. It installs Flux Pro with two repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `FLUX_USERNAME` | The Flux Pro account email (the username in `auth.json`) |
+| `FLUX_LICENSE_KEY` | The Flux Pro license key (the password in `auth.json`) |
+
+Without them (a fork, say) the job is skipped with a notice rather than failing. The card has its own workflow, `.github/workflows/card.yml`.
+
 ## Running it
 
 One image (`Dockerfile`), two compose services: `web` (FrankenPHP, behind Traefik + Authentik forward-auth, no published port) and `listener` (`php artisan mqtt:listen`). The `/data` volume holds `pointkeeper.sqlite` and the `APP_KEY` generated on first start.
@@ -31,7 +42,7 @@ docker compose build    # Flux Pro credentials come from ./auth.json as a BuildK
 docker compose up -d    # needs Traefik's external network (TRAEFIK_NETWORK, default `proxy`)
 ```
 
-Settings come from the environment: `POINTKEEPER_HOST`, `TZ`, `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `AUTHENTIK_OUTPOST_URL`.
+Wiring comes from the environment: `POINTKEEPER_HOST`, `TZ`, `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `AUTHENTIK_OUTPOST_URL`. `TZ` is only the containers' clock; the household's timezone, Rollover time and the rest are set on the Parent Admin's Settings screen (the timezone starts as America/Los_Angeles).
 
 For a local run with its own Mosquitto and `web` on http://localhost:8080:
 

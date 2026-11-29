@@ -23,15 +23,15 @@
   const refuse = new URLSearchParams(location.search).has('refuse');
   const due = '2026-11-29T03:00:00-08:00';
   const kids = {
-    ava: { kid: 'ava', name: 'Ava', color: '#db2777', avatar: '🦄', points: 12, date: '2026-11-28', day_off: false, tasks: [
+    ava: { kid: 'ava', name: 'Ava', color: '#db2777', avatar: '🦄', order: 0, points: 12, date: '2026-11-28', day_off: false, tasks: [
       { id: 1, chore: 'Make bed', points: 2, status: 'completed', due, carried: false },
       { id: 3, chore: 'Feed the dogs', points: 5, status: 'open', due, carried: false },
     ] },
-    ben: { kid: 'ben', name: 'Ben', color: '#4f46e5', avatar: '🦖', points: -2, date: '2026-11-28', day_off: false, tasks: [
+    ben: { kid: 'ben', name: 'Ben', color: '#4f46e5', avatar: '🦖', order: 1, points: -2, date: '2026-11-28', day_off: false, tasks: [
       { id: 2, chore: 'Make bed', points: 2, status: 'open', due, carried: false },
       { id: 9, chore: 'Take out trash', points: 3, status: 'open', due: '2026-12-01T03:00:00-08:00', carried: true },
     ] },
-    cam: { kid: 'cam', name: 'Cam', color: '#059669', avatar: '🐙', points: 30, date: '2026-11-28', day_off: true, tasks: [] },
+    cam: { kid: 'cam', name: 'Cam', color: '#059669', avatar: '🐙', order: 2, points: 30, date: '2026-11-28', day_off: true, tasks: [] },
   };
   const household = {
     date: '2026-11-28', perfect_day_bonus: 5,

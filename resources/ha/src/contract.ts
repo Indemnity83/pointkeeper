@@ -24,6 +24,8 @@ export interface KidAttributes {
   name: string;
   color: string;
   avatar: string;
+  /** The household's kid order, from 0: the Board's column order. */
+  order: number;
   points: number;
   /** Household date, `YYYY-MM-DD`. */
   date: string;
@@ -69,7 +71,7 @@ export interface Hass {
 
 export interface CardConfig {
   type?: string;
-  /** Explicit kid slugs, in column order. Omit to auto-discover every kid sensor. */
+  /** Explicit kid slugs, in column order. Omit to auto-discover every kid sensor, in the household's order. */
   kids?: string[];
   title?: string;
 }
