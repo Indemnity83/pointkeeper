@@ -43,6 +43,16 @@ class LedgerEntry extends Model
     }
 
     /**
+     * The Bounty the entry is for, if any.
+     *
+     * @return BelongsTo<Bounty, $this>
+     */
+    public function bounty(): BelongsTo
+    {
+        return $this->belongsTo(Bounty::class);
+    }
+
+    /**
      * The Parent who posted the entry; null for the listener's own work.
      *
      * @return BelongsTo<HouseholdParent, $this>

@@ -2,6 +2,7 @@
 
 use App\Domain\Ledger;
 use App\Enums\LedgerReason;
+use App\Models\Bounty;
 use App\Models\HouseholdParent;
 use App\Models\Kid;
 use App\Models\Task;
@@ -98,9 +99,11 @@ it('records no parent for an automatic entry', function () {
 it('records the Task or Bounty an entry is for', function () {
     $task = Task::factory()->create(['kid_id' => $this->kid->id]);
     $forTask = $this->ledger->post($this->kid, LedgerReason::TaskEarned, 2, taskId: $task->id);
-    $forBounty = $this->ledger->post($this->kid, LedgerReason::Bounty, 8, bountyId: 22);
+    $bounty = Bounty::factory()->create();
+    $forBounty = $this->ledger->post($this->kid, LedgerReason::Bounty, 8, bountyId: $bounty->id);
 
     expect($forTask->fresh())->task_id->toBe($task->id)->bounty_id->toBeNull()
         ->and($forTask->fresh()->task->is($task))->toBeTrue();
-    expect($forBounty->fresh())->bounty_id->toBe(22)->task_id->toBeNull();
+    expect($forBounty->fresh())->bounty_id->toBe($bounty->id)->task_id->toBeNull()
+        ->and($forBounty->fresh()->bounty->is($bounty))->toBeTrue();
 });
