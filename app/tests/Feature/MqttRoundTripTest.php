@@ -114,6 +114,20 @@ it('publishes online, retained, once connected', function () {
     ($this->waitFor)(fn ($seen) => ($seen[Topics::STATUS] ?? null) === 'online');
 });
 
+it('publishes every sensor, retained, on connect and again on Home Assistant’s birth message', function () {
+    (new PDO("sqlite:{$this->db}"))->exec("insert into kids (name, slug, color, avatar, sort_order, created_at, updated_at)
+        values ('Ben', 'ben', '#4f46e5', '🦖', 0, datetime('now'), datetime('now'))");
+    $this->listener = ($this->startListener)();
+    ($this->waitFor)(fn ($seen) => isset($seen['pointkeeper/kid/ben/attributes'], $seen[Topics::HOUSEHOLD_ATTRIBUTES]));
+
+    reconnectHa();
+    ($this->waitFor)(fn ($seen) => ($seen['pointkeeper/kid/ben/state'] ?? null) === '0');
+
+    $this->seen = [];
+    $this->ha->publish(Topics::HA_STATUS, 'online', MqttClient::QOS_AT_LEAST_ONCE);
+    ($this->waitFor)(fn ($seen) => (json_decode($seen['pointkeeper/kid/ben/attributes'] ?? 'null', true)['kid'] ?? null) === 'ben');
+});
+
 it('goes offline through its LWT when the listener is killed', function () {
     $this->listener = ($this->startListener)();
     ($this->waitFor)(fn ($seen) => ($seen[Topics::STATUS] ?? null) === 'online');

@@ -15,15 +15,33 @@ class OneShotGateway implements MqttGateway
 {
     private ?MqttClient $client = null;
 
+    /** Set once a connect fails, so an unreachable broker costs the request one timeout, not one per topic. */
+    private bool $unreachable = false;
+
     public function __construct(private ClientFactory $factory) {}
 
     public function publish(string $topic, string $payload, bool $retain = false): void
     {
+        if ($this->unreachable) {
+            return;
+        }
+
         try {
-            $this->client ??= $this->factory->oneShot();
+            $this->client ??= $this->connect();
             $this->client->publish($topic, $payload, MqttClient::QOS_AT_LEAST_ONCE, $retain);
         } catch (Throwable $e) {
             Log::warning("MQTT publish to {$topic} from web failed: {$e->getMessage()}");
+        }
+    }
+
+    private function connect(): MqttClient
+    {
+        try {
+            return $this->factory->oneShot();
+        } catch (Throwable $e) {
+            $this->unreachable = true;
+
+            throw $e;
         }
     }
 
