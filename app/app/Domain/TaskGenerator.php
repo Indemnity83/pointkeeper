@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 
 class TaskGenerator
 {
-    public function __construct(private HouseholdClock $clock) {}
+    public function __construct(private HouseholdClock $clock, private DaysOff $daysOff) {}
 
     /**
      * Generates a household date's Tasks from the active Chores. Idempotent.
@@ -81,11 +81,11 @@ class TaskGenerator
     }
 
     /**
-     * Whether a Kid can be given a Task on a date. Days Off (ticket 07) plug in here.
+     * Whether a Kid can be given a Task on a date: not archived and not on a Day Off.
      */
     protected function isAvailable(Kid $kid, CarbonImmutable $date): bool
     {
-        return $kid->archived_at === null;
+        return $kid->archived_at === null && ! $this->daysOff->isOff($kid, $date);
     }
 
     /** Signed number of turns taken between the anchor and the date. */
