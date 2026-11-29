@@ -323,30 +323,21 @@ new #[Title('Days Off')] class extends Component
         @if ($showing)
             <x-slot:description>{{ $showing->datesLabel() }}</x-slot:description>
 
-            <dl class="space-y-4 text-sm">
+            <x-details>
+                <x-details.item :label="__('Dates')">{{ $showing->datesLabel() }}</x-details.item>
                 @if ($showing->note)
-                    <div>
-                        <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Note') }}</dt>
-                        <dd class="mt-1 text-zinc-800 dark:text-white">{{ $showing->note }}</dd>
-                    </div>
+                    <x-details.item :label="__('Note')">{{ $showing->note }}</x-details.item>
                 @endif
                 @if ($showing->parent)
-                    <div>
-                        <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Added by') }}</dt>
-                        <dd class="mt-1 text-zinc-800 dark:text-white">{{ $showing->parent->name }}</dd>
-                    </div>
+                    <x-details.item :label="__('Added by')">{{ $showing->parent->name }}</x-details.item>
                 @endif
-            </dl>
+            </x-details>
 
             <x-drawer.footer>
                 @if ($removable)
                     <x-slot:start>
                         <flux:modal.trigger name="remove-day-off">
-                            <flux:button
-                                variant="danger"
-                                data-test="remove"
-                                >{{ __('Remove') }}</flux:button
-                            >
+                            <x-danger-button data-test="remove">{{ __('Remove') }}</x-danger-button>
                         </flux:modal.trigger>
                     </x-slot:start>
                 @endif
