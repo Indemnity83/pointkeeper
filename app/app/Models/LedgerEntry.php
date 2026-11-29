@@ -32,6 +32,16 @@ class LedgerEntry extends Model
         return $this->belongsTo(Kid::class);
     }
 
+    /**
+     * The Parent who posted the entry; null for the listener's own work.
+     *
+     * @return BelongsTo<HouseholdParent, $this>
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(HouseholdParent::class, 'parent_id');
+    }
+
     protected static function booted(): void
     {
         static::updating(fn () => throw new LogicException('Ledger Entries are append-only.'));

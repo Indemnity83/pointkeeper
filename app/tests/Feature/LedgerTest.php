@@ -2,8 +2,8 @@
 
 use App\Domain\Ledger;
 use App\Enums\LedgerReason;
+use App\Models\HouseholdParent;
 use App\Models\Kid;
-use Illuminate\Auth\GenericUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -64,14 +64,28 @@ it('refuses to delete a Ledger Entry', function () {
 });
 
 it('records the signed-in parent as the one who posted an entry', function () {
-    Auth::setUser(new GenericUser(['id' => 7]));
+    $parent = HouseholdParent::factory()->create();
+    Auth::setUser($parent);
 
     $entry = $this->ledger->post($this->kid, LedgerReason::Bonus, 5, note: 'Helped with dinner');
 
     expect($entry->fresh())
-        ->parent_id->toBe(7)
+        ->parent_id->toBe($parent->id)
         ->note->toBe('Helped with dinner')
-        ->reason->toBe(LedgerReason::Bonus);
+        ->reason->toBe(LedgerReason::Bonus)
+        ->and($entry->fresh()->parent->is($parent))->toBeTrue();
+});
+
+it('keeps an entry, with no parent, when its parent is removed', function () {
+    $parent = HouseholdParent::factory()->create();
+    Auth::setUser($parent);
+    $entry = $this->ledger->post($this->kid, LedgerReason::Bonus, 5);
+
+    $parent->delete();
+
+    expect($entry->fresh())->not->toBeNull()
+        ->parent_id->toBeNull()
+        ->and($this->kid->balance())->toBe(5);
 });
 
 it('records no parent for an automatic entry', function () {
