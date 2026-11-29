@@ -3,6 +3,7 @@
 namespace App\Domain;
 
 use App\Enums\LedgerReason;
+use App\Models\HouseholdParent;
 use App\Models\Kid;
 use App\Models\LedgerEntry;
 use Illuminate\Contracts\Auth\Factory as Auth;
@@ -10,7 +11,8 @@ use Illuminate\Contracts\Auth\Factory as Auth;
 /**
  * The one place Ledger Entries are written. The acting parent is whoever is
  * signed in to the Parent Admin; work done by the listener (a kid's tap,
- * Rollover, Perfect Day) has no parent and records null.
+ * Rollover, Perfect Day) has no parent and records null. A caller that knows
+ * the acting parent (a Correction) passes them explicitly.
  */
 class Ledger
 {
@@ -23,6 +25,7 @@ class Ledger
         ?int $taskId = null,
         ?int $bountyId = null,
         ?string $note = null,
+        ?HouseholdParent $parent = null,
     ): LedgerEntry {
         return LedgerEntry::create([
             'kid_id' => $kid->id,
@@ -30,7 +33,7 @@ class Ledger
             'reason' => $reason,
             'task_id' => $taskId,
             'bounty_id' => $bountyId,
-            'parent_id' => $this->auth->guard()->id(),
+            'parent_id' => $parent->id ?? $this->auth->guard()->id(),
             'note' => $note,
         ]);
     }
