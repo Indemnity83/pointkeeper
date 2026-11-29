@@ -87,6 +87,26 @@ describe('the Board', () => {
     expect(taskButton('Make bed').textContent).not.toContain('earlier day');
   });
 
+  it("celebrates when a kid's last open Task is completed, then lets it go", () => {
+    vi.useFakeTimers();
+    const ben = kid('ben', 'Ben', [task(5, 'Feed cat')]);
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed', 'completed'), task(2, 'Dishes')]), ben]);
+    expect($('.celebration')).toBeNull();
+
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed', 'completed'), task(2, 'Dishes', 'completed')]), ben]);
+
+    expect($('.celebration')!.textContent).toContain('Ava');
+    vi.advanceTimersByTime(10000);
+    expect($('.celebration')).toBeNull();
+  });
+
+  it('does not celebrate a kid who was already all done when the Board loaded', () => {
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed', 'completed')])]);
+    card.hass = hassOf([kid('ava', 'Ava', [task(1, 'Make bed', 'completed')], { points: 11 })]);
+
+    expect($('.celebration')).toBeNull();
+  });
+
   it('shows a kid on a Day Off instead of Tasks', () => {
     card.hass = hassOf([kid('cam', 'Cam', [], { day_off: true })]);
 

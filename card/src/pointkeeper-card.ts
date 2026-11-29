@@ -5,10 +5,11 @@ import { taskTap } from './commands';
 import { ENTITY_PREFIX, HOUSEHOLD_ENTITY, type CardConfig, type Hass, type TaskAttributes } from './contract';
 
 const PENDING_FALLBACK_MS = 5000;
+const CELEBRATION_MS = 6000;
 
 const CSS = `
   :host { display: block; }
-  ha-card, .card { display: block; padding: 12px; }
+  ha-card, .card { display: block; padding: 12px; position: relative; }
   .kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
   .kid h2 { margin: 0 0 8px; font-size: 28px; display: flex; align-items: center; gap: 8px; }
   .kid h2 .bal { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--primary-text-color, #222); }
@@ -23,6 +24,15 @@ const CSS = `
   button.task.pending { opacity: .5; }
   .note { opacity: .6; font-size: 18px; padding: 16px 0; }
   .unavailable { opacity: .6; }
+  .celebration { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 8px; border-radius: inherit; cursor: pointer; text-align: center;
+    background: color-mix(in srgb, var(--card-background-color, #fff) 88%, transparent);
+    animation: pk-pop .4s ease-out; }
+  .celebration .burst { font-size: 96px; animation: pk-bounce 1s ease-in-out infinite alternate; }
+  .celebration .msg { font-size: 44px; font-weight: 700; color: var(--primary-text-color, #222); padding: 0 16px; }
+  @keyframes pk-pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pk-bounce { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-16px) rotate(8deg); } }
+  @media (prefers-reduced-motion: reduce) { .celebration, .celebration .burst { animation: none; } }
   .strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 18px; color: var(--secondary-text-color, #555); }
 `;
 
@@ -32,6 +42,11 @@ class PointkeeperCard extends HTMLElement {
   /** Optimistic taps waiting for the retained attributes to confirm: Task id → status when tapped. */
   private tapped = new Map<number, TaskAttributes['status']>();
   private lastKey = '';
+  /** Kid slug → whether they were all done at the last render; kids not yet seen can't be celebrated. */
+  private wasAllDone = new Map<string, boolean>();
+  /** Names of kids being celebrated right now. */
+  private celebrating: string[] = [];
+  private celebrationTimer?: ReturnType<typeof setTimeout>;
 
   static getStubConfig(): CardConfig { return {}; }
 
@@ -77,6 +92,7 @@ class PointkeeperCard extends HTMLElement {
     const root = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
     const board = this._hass ? toBoard(this._hass, this.config, this.tapped) : emptyBoard();
     this.forgetConfirmedTaps(board);
+    this.noticeFinishedKids(board);
 
     const card = document.createElement(customElements.get('ha-card') ? 'ha-card' : 'div');
     card.className = 'card';
@@ -96,9 +112,36 @@ class PointkeeperCard extends HTMLElement {
       card.append(strip(board.rotations.map((r) => `🔄 ${r.chore}: ${r.current ?? 'nobody'}${r.next ? ` · ${r.next} next` : ''}`)));
     }
 
+    if (this.celebrating.length) card.append(this.renderCelebration());
+
     const style = el('style');
     style.textContent = CSS;
     root.replaceChildren(style, card);
+  }
+
+  /** A kid who just went from having open Tasks to all done gets a celebration. */
+  private noticeFinishedKids(board: Board) {
+    const finished = board.kids.filter((k) => k.allDone && this.wasAllDone.get(k.slug) === false);
+    this.wasAllDone = new Map(board.kids.map((k) => [k.slug, k.allDone]));
+    if (!finished.length) return;
+    this.celebrating = [...this.celebrating, ...finished.map((k) => k.name)];
+    clearTimeout(this.celebrationTimer);
+    this.celebrationTimer = setTimeout(() => this.endCelebration(), CELEBRATION_MS);
+  }
+
+  private endCelebration() {
+    clearTimeout(this.celebrationTimer);
+    this.celebrating = [];
+    this.render();
+  }
+
+  private renderCelebration(): HTMLElement {
+    const c = el('div', 'celebration');
+    c.setAttribute('role', 'status');
+    const names = this.celebrating.join(' & ');
+    c.append(el('div', 'burst', '🎉'), el('div', 'msg', `${names}: all done today!`), el('div', 'burst', '⭐'));
+    c.addEventListener('click', () => this.endCelebration());
+    return c;
   }
 
   private renderKid(kid: KidColumn): HTMLElement {
