@@ -147,6 +147,24 @@ it('refuses a Correction back to open', function () {
         ->and($this->task->fresh()->status)->toBe(TaskStatus::Completed);
 });
 
+it('says what a Correction would change the balance by, before it is made', function () {
+    expect($this->outcomes->correctionEffect($this->task, TaskStatus::Missed))->toBe(-2)
+        ->and($this->outcomes->correctionEffect($this->task, TaskStatus::Completed))->toBe(5);
+
+    $this->outcomes->complete($this->task);
+
+    expect($this->outcomes->correctionEffect($this->task, TaskStatus::Missed))->toBe(-7)
+        ->and($this->outcomes->correctionEffect($this->task, TaskStatus::Completed))->toBe(0);
+});
+
+it('offers a Correction to each outcome but open and the Task’s own', function () {
+    expect($this->task->correctionOutcomes())->toBe([TaskStatus::Completed, TaskStatus::Missed]);
+
+    $this->outcomes->complete($this->task);
+
+    expect($this->task->fresh()->correctionOutcomes())->toBe([TaskStatus::Missed]);
+});
+
 it('treats un-completing a Task that is not Completed as a no-op', function () {
     expect($this->outcomes->uncomplete($this->task))->toBeNull()
         ->and(ledgerFor($this->task))->toBe([]);
