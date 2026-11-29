@@ -1,0 +1,14 @@
+{
+	admin off
+	auto_https off
+	frankenphp {
+		# The default is 2x CPUs, which costs ~200 MB idle on a big host.
+		num_threads 4
+	}
+}
+
+:8080 {
+	root * /app/public
+	encode zstd gzip
+	php_server
+}
