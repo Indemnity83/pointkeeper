@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Enums\ListenerConnection;
 use App\Enums\TaskStatus;
 use App\Models\Kid;
 use Illuminate\Contracts\View\View;
@@ -41,6 +42,10 @@ class StatusBadge extends Component
                 TaskStatus::Open => 'blue',
                 TaskStatus::Completed => 'green',
                 TaskStatus::Missed => 'red',
+            }],
+            $for instanceof ListenerConnection => [$for->label(), match ($for) {
+                ListenerConnection::Connected => 'green',
+                ListenerConnection::Disconnected => 'orange',
             }],
             $for instanceof Kid => match (true) {
                 $for->archived_at !== null => ['Archived', 'zinc'],

@@ -54,7 +54,7 @@ services:
     # Healthy only while ticking (heartbeat) AND holding the broker connection
     # (connected): the tick keeps running while disconnected, by design.
     healthcheck:
-      test: ["CMD-SHELL", "for f in /app/storage/framework/listener.heartbeat /app/storage/framework/listener.connected; do [ -f $$f ] && [ $$(( $$(date +%s) - $$(stat -c %Y $$f) )) -lt 90 ] || exit 1; done"]
+      test: ["CMD-SHELL", "for f in /app/storage/framework/listener.heartbeat /data/listener.connected; do [ -f $$f ] && [ $$(( $$(date +%s) - $$(stat -c %Y $$f) )) -lt 90 ] || exit 1; done"]
       interval: 30s
       timeout: 3s
       start_period: 30s

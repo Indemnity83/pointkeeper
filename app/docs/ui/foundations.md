@@ -11,9 +11,9 @@ The rules every Parent Admin page follows. Each one says what to do; the decisio
 
   | Color | Means | Examples |
   | --- | --- | --- |
-  | Green | Good, done | Completed, Perfect Day, Taken |
+  | Green | Good, done | Completed, Perfect Day, Taken, Connected |
   | Amber | Needs attention | Due today, No kid assigned, Expires today |
-  | Orange | Gone wrong, or Points owed back | Corrected, Below zero |
+  | Orange | Gone wrong, or Points owed back | Corrected, Below zero, Not connected |
   | Blue | In progress, or a kind of thing | Open, Rotation, Each, Bounty |
   | Slate | Neutral, not yet, or closed | Day Off, Paused, Archived, Expired |
   | Red | Only Missed | Missed, Missed Penalty |

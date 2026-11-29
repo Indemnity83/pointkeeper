@@ -27,7 +27,8 @@ return [
     | (clean_session=false) survives restarts. The heartbeat file (touched every
     | tick) and the connected file (touched only while connected to the broker)
     | are what the listener's Docker healthcheck reads; keep them in step with
-    | compose.
+    | compose. The image puts the connected file on /data, the volume `web`
+    | shares, so Settings can show whether the listener is connected.
     |
     */
 

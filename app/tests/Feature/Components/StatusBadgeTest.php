@@ -2,6 +2,7 @@
 
 use App\Domain\Ledger;
 use App\Enums\LedgerReason;
+use App\Enums\ListenerConnection;
 use App\Enums\TaskStatus;
 use App\Models\Kid;
 use App\View\Components\StatusBadge;
@@ -19,6 +20,16 @@ it('gives each Task outcome its word, and red only to Missed', function (TaskSta
     'open' => [TaskStatus::Open, 'blue'],
     'completed' => [TaskStatus::Completed, 'green'],
     'missed' => [TaskStatus::Missed, 'red'],
+]);
+
+it('gives the listener’s broker connection its word, green when connected', function (ListenerConnection $connection, string $color) {
+    $badge = new StatusBadge($connection);
+
+    expect($badge->label)->toBe($connection->label())
+        ->and($badge->color)->toBe($color);
+})->with([
+    'connected' => [ListenerConnection::Connected, 'green'],
+    'disconnected' => [ListenerConnection::Disconnected, 'orange'],
 ]);
 
 it('badges a kid only while below zero or archived', function () {
