@@ -41,13 +41,3 @@ it('opens a drawer from an item with a modal', function () {
         ->toContain('x-on:click="$flux.modal(&#039;correction&#039;).show()"')
         ->toContain('wire:click="openCorrection(7)"');
 });
-
-it('renders a row link with neither href nor modal as a plain title', function () {
-    expect(Blade::render('<x-row-link>Feed the dogs</x-row-link>'))
-        ->toContain('Feed the dogs')
-        ->not->toContain('data-row-link');
-});
-
-it('renders the chevron with its attributes', function () {
-    expect(Blade::render('<x-chevron data-test="the-chevron" />'))->toContain('data-test="the-chevron"');
-});

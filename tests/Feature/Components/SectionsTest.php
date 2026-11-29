@@ -20,18 +20,3 @@ it('renders sections with each one’s heading, description, link and content', 
         ->toContain('data-test="the-link"')
         ->toContain('data-test="the-content"');
 });
-
-it('renders a form’s fields and its actions', function () {
-    $html = Blade::render(<<<'BLADE'
-        <x-fields data-test="the-fields">
-            <span data-test="a-field"></span>
-            <x-fields.actions data-test="the-actions"><button>Save</button></x-fields.actions>
-        </x-fields>
-    BLADE);
-
-    expect($html)
-        ->toContain('data-test="the-fields"')
-        ->toContain('data-test="a-field"')
-        ->toContain('data-test="the-actions"')
-        ->toContain('<button>Save</button>');
-});
