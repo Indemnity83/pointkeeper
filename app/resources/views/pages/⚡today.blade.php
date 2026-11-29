@@ -7,7 +7,7 @@ use App\Domain\TaskOutcomes;
 use App\Enums\TaskStatus;
 use App\Models\Kid;
 use App\Models\Task;
-use App\Mqtt\Republisher;
+use App\Mqtt\StatePublisher;
 use App\Support\MetaLine;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
@@ -35,7 +35,7 @@ new #[Title('Today')] class extends Component
 
     public string $note = '';
 
-    public function complete(int $taskId, TaskOutcomes $outcomes, Republisher $republisher): void
+    public function complete(int $taskId, TaskOutcomes $outcomes, StatePublisher $publisher): void
     {
         try {
             $kid = $outcomes->complete($this->task($taskId));
@@ -46,7 +46,7 @@ new #[Title('Today')] class extends Component
         }
 
         if ($kid) {
-            $republisher->republish($kid);
+            $publisher->publishKids([$kid->id]);
         }
     }
 
@@ -60,7 +60,7 @@ new #[Title('Today')] class extends Component
         $this->resetValidation();
     }
 
-    public function correct(TaskOutcomes $outcomes, Republisher $republisher): void
+    public function correct(TaskOutcomes $outcomes, StatePublisher $publisher): void
     {
         $task = $this->task($this->correctingId);
 
@@ -72,7 +72,7 @@ new #[Title('Today')] class extends Component
         $kid = $outcomes->correct($task, TaskStatus::from($this->outcome), auth()->user(), filled($this->note) ? $this->note : null);
 
         if ($kid) {
-            $republisher->republish($kid);
+            $publisher->publishKids([$kid->id]);
         }
 
         $this->reset('correctingId', 'outcome', 'note');

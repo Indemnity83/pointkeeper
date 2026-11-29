@@ -9,7 +9,7 @@ use App\Models\HouseholdSettings;
 use App\Models\Kid;
 use App\Models\LedgerEntry;
 use App\Models\Task;
-use App\Mqtt\Republisher;
+use App\Mqtt\StatePublisher;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -35,19 +35,21 @@ function taskFor(Kid $kid, string $chore, string $date, array $attributes = []):
     ]);
 }
 
-/** Binds a Republisher that records which Kids each change republished. */
+/** Binds a StatePublisher that records which Kids each change republished. */
 function recordRepublishes(): ArrayObject
 {
     $republished = new ArrayObject;
 
-    app()->instance(Republisher::class, new class($republished) implements Republisher
+    app()->instance(StatePublisher::class, new class($republished) implements StatePublisher
     {
         public function __construct(private ArrayObject $republished) {}
 
-        public function republish(Kid ...$kids): void
+        public function publishAll(): void {}
+
+        public function publishKids(array $kidIds): void
         {
-            foreach ($kids as $kid) {
-                $this->republished[] = $kid->id;
+            foreach ($kidIds as $kidId) {
+                $this->republished[] = $kidId;
             }
         }
     });
