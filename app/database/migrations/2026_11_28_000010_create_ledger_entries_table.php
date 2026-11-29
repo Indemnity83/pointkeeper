@@ -13,15 +13,17 @@ return new class extends Migration
             $table->foreignId('kid_id')->constrained();
             $table->integer('points');
             $table->string('reason');
-
-            // Foreign keys to tasks, bounties and parents are added by the
-            // tickets that create those tables.
-            $table->unsignedBigInteger('task_id')->nullable()->index();
-            $table->unsignedBigInteger('bounty_id')->nullable()->index();
-            $table->unsignedBigInteger('parent_id')->nullable()->index();
-
+            $table->foreignId('task_id')->nullable()->index()->constrained()->nullOnDelete();
+            $table->foreignId('bounty_id')->nullable()->index()->constrained()->nullOnDelete();
+            $table->foreignId('parent_id')->nullable()->index()->constrained()->nullOnDelete();
             $table->text('note')->nullable();
+
+            // The household date a Perfect Day entry is for; null on every other entry.
+            $table->date('household_date')->nullable();
+
             $table->timestamp('created_at')->nullable();
+
+            $table->index(['kid_id', 'household_date']);
         });
     }
 
