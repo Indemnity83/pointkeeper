@@ -1,0 +1,71 @@
+# Pointkeeper: one image, two services. `web` sits behind Traefik + Authentik
+# forward-auth and publishes no port: reaching it around Traefik would bypass
+# parent authentication (docs/adr/0002). Point MQTT_* at Home Assistant's broker.
+#
+# Build (Flux Pro credentials as a BuildKit secret, never a layer):
+#   docker compose build      # reads app/auth.json via the secret below
+#
+# Local run: cp compose.override.example.yml docker-compose.override.yml
+
+x-app: &app
+  image: pointkeeper:latest
+  restart: unless-stopped
+  volumes:
+    - pointkeeper-data:/data
+  environment: &app-env
+    TZ: ${TZ:-America/Los_Angeles}
+    APP_URL: https://${POINTKEEPER_HOST:-pointkeeper.example.com}
+    MQTT_HOST: ${MQTT_HOST:-homeassistant.local}
+    MQTT_PORT: ${MQTT_PORT:-1883}
+    MQTT_USERNAME: ${MQTT_USERNAME:-}
+    MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+
+services:
+  web:
+    <<: *app
+    build:
+      context: ./app
+      secrets: [composer_auth]
+    networks: [proxy, default]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/up"]
+      interval: 30s
+      timeout: 3s
+      start_period: 30s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-proxy}
+      traefik.http.routers.pointkeeper.rule: Host(`${POINTKEEPER_HOST:-pointkeeper.example.com}`)
+      traefik.http.routers.pointkeeper.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.pointkeeper.tls: "true"
+      traefik.http.routers.pointkeeper.middlewares: pointkeeper-authentik
+      traefik.http.services.pointkeeper.loadbalancer.server.port: "8080"
+      traefik.http.middlewares.pointkeeper-authentik.forwardauth.address: ${AUTHENTIK_OUTPOST_URL:-http://authentik-server:9000}/outpost.goauthentik.io/auth/traefik
+      traefik.http.middlewares.pointkeeper-authentik.forwardauth.trustForwardHeader: "true"
+      traefik.http.middlewares.pointkeeper-authentik.forwardauth.authResponseHeaders: X-authentik-username,X-authentik-groups,X-authentik-email,X-authentik-name,X-authentik-uid
+
+  listener:
+    <<: *app
+    command: ["php", "artisan", "mqtt:listen"]
+    networks: [default]
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "f=/app/storage/framework/listener.heartbeat; [ -f $$f ] && [ $$(( $$(date +%s) - $$(stat -c %Y $$f) )) -lt 90 ]"]
+      interval: 30s
+      timeout: 3s
+      start_period: 30s
+
+networks:
+  # Traefik's network. Nothing is published to the host.
+  proxy:
+    name: ${TRAEFIK_NETWORK:-proxy}
+    external: true
+
+volumes:
+  pointkeeper-data:
+
+secrets:
+  composer_auth:
+    file: ./app/auth.json

@@ -22,6 +22,24 @@ php artisan migrate
 php artisan test
 ```
 
+## Running it
+
+One image (`app/Dockerfile`), two compose services: `web` (FrankenPHP, behind Traefik + Authentik forward-auth, no published port) and `listener` (`php artisan mqtt:listen`). The `/data` volume holds `pointkeeper.sqlite` and the `APP_KEY` generated on first start.
+
+```sh
+docker compose build    # Flux Pro credentials come from app/auth.json as a BuildKit secret
+docker compose up -d    # needs Traefik's external network (TRAEFIK_NETWORK, default `proxy`)
+```
+
+Settings come from the environment: `POINTKEEPER_HOST`, `TZ`, `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `AUTHENTIK_OUTPOST_URL`.
+
+For a local run with its own Mosquitto and `web` on http://localhost:8080:
+
+```sh
+cp compose.override.example.yml docker-compose.override.yml
+docker compose up --build
+```
+
 ## Install the Board card
 
 The Board is a Lovelace card released through HACS (add this repository as a custom repository of type **Dashboard**). See [`card/README.md`](card/README.md) for install steps, configuration and releasing.
