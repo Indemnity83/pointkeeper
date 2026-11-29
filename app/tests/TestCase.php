@@ -12,4 +12,12 @@ abstract class TestCase extends BaseTestCase
 
         $this->withoutVite();
     }
+
+    /**
+     * Send the header Traefik's Authentik forward-auth adds, as the named Parent.
+     */
+    protected function asParent(string $username = 'parent'): static
+    {
+        return $this->withHeader(config('auth.trusted_header'), $username);
+    }
 }
