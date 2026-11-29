@@ -8,7 +8,7 @@ const task = (id: number, chore: string, status: TaskAttributes['status'] = 'ope
   ({ id, chore, points: 2, status, due, carried });
 
 const kid = (slug: string, name: string, tasks: TaskAttributes[], extra: Partial<KidAttributes> = {}): KidAttributes =>
-  ({ kid: slug, name, color: '#123456', avatar: '🦄', points: 10, date: '2026-11-28', day_off: false, tasks, ...extra });
+  ({ kid: slug, name, color: '#123456', avatar: '🦄', order: 0, points: 10, date: '2026-11-28', day_off: false, tasks, ...extra });
 
 const household: HouseholdAttributes = {
   date: '2026-11-28', perfect_day_bonus: 5,

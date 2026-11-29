@@ -3,14 +3,14 @@ import { toBoard } from '../src/board';
 import type { Hass, HassEntity, HouseholdAttributes, KidAttributes } from '../src/contract';
 
 const ava: KidAttributes = {
-  kid: 'ava', name: 'Ava', color: '#db2777', avatar: '🦄', points: 12, date: '2026-11-28', day_off: false,
+  kid: 'ava', name: 'Ava', color: '#db2777', avatar: '🦄', order: 0, points: 12, date: '2026-11-28', day_off: false,
   tasks: [
     { id: 1, chore: 'Make bed', points: 2, status: 'completed', due: '2026-11-29T03:00:00-08:00', carried: false },
     { id: 3, chore: 'Feed the dogs', points: 5, status: 'open', due: '2026-11-29T03:00:00-08:00', carried: false },
   ],
 };
 const ben: KidAttributes = {
-  kid: 'ben', name: 'Ben', color: '#4f46e5', avatar: '🦖', points: -2, date: '2026-11-28', day_off: false,
+  kid: 'ben', name: 'Ben', color: '#4f46e5', avatar: '🦖', order: 1, points: -2, date: '2026-11-28', day_off: false,
   tasks: [
     { id: 9, chore: 'Take out trash', points: 3, status: 'open', due: '2026-11-28T03:00:00-08:00', carried: true },
   ],
@@ -37,14 +37,25 @@ const fullHass = () => hassWith({
 });
 
 describe('toBoard', () => {
-  it('auto-discovers kid sensors as columns, alphabetically, skipping the household sensor', () => {
-    const board = toBoard(fullHass(), {});
+  it("auto-discovers kid sensors as columns in the household's order, skipping the household sensor", () => {
+    const hass = fullHass();
+    hass.states['sensor.pointkeeper_ava'] = kidEntity({ ...ava, order: 2 });
 
-    expect(board.kids.map((k) => k.slug)).toEqual(['ava', 'ben']);
-    expect(board.kids[0]).toMatchObject({
+    const board = toBoard(hass, {});
+
+    expect(board.kids.map((k) => k.slug)).toEqual(['ben', 'ava']);
+    expect(board.kids[1]).toMatchObject({
       entityId: 'sensor.pointkeeper_ava', name: 'Ava', color: '#db2777', avatar: '🦄', balance: 12, available: true,
     });
-    expect(board.kids[1]!.balance).toBe(-2);
+    expect(board.kids[0]!.balance).toBe(-2);
+  });
+
+  it('puts a kid sensor without an order (unavailable) after the ordered ones, by entity id', () => {
+    const hass = fullHass();
+    hass.states['sensor.pointkeeper_cam'] = { state: 'unavailable', attributes: {} };
+    hass.states['sensor.pointkeeper_abe'] = { state: 'unavailable', attributes: {} };
+
+    expect(toBoard(hass, {}).kids.map((k) => k.slug)).toEqual(['ava', 'ben', 'abe', 'cam']);
   });
 
   it('takes an explicit kid list from config, in that order, skipping kids HA does not know', () => {
@@ -64,7 +75,7 @@ describe('toBoard', () => {
 
     const board = toBoard(hass, {});
 
-    expect(board.kids.map((k) => k.slug)).toEqual(['ben', 'mary_jane']);
+    expect(board.kids.map((k) => k.slug)).toEqual(['mary_jane', 'ben']);
     expect(toBoard(hass, { kids: ['mary_jane'] }).kids.map((k) => k.slug)).toEqual(['mary_jane']);
     expect(board.rotations[0]).toMatchObject({ current: 'Mary Jane', next: 'Ben' });
   });

@@ -142,6 +142,7 @@ class SensorPublisher implements StatePublisher
             'name' => $kid->name,
             'color' => $kid->color,
             'avatar' => $kid->avatar,
+            'order' => $kid->sort_order,
             'points' => $kid->balance(),
             'date' => $today->format('Y-m-d'),
             'day_off' => $this->daysOff->isOff($kid, $today),

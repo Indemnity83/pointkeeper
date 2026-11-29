@@ -72,11 +72,13 @@ interface KidEntity {
   entityId: string;
   /** The Kid's slug, as the listener knows it. */
   slug: string;
+  /** The household's kid order; a sensor without attributes sorts last. */
+  order: number;
   entity: HassEntity;
 }
 
 /**
- * Every kid sensor. Its slug is the attributes' `kid`; the entity id is only a
+ * Every kid sensor, in the household's order (then by entity id). Its slug is the attributes' `kid`; the entity id is only a
  * fallback while the sensor is unavailable and has no attributes, because a
  * parent can rename the entity in Home Assistant.
  */
@@ -86,9 +88,15 @@ function kidEntities(hass: Hass): KidEntity[] {
     .sort()
     .map((entityId) => {
       const entity = hass.states[entityId]!;
-      const kid = entity.attributes.kid;
-      return { entityId, entity, slug: typeof kid === 'string' ? kid : entityId.slice(ENTITY_PREFIX.length) };
-    });
+      const { kid, order } = entity.attributes;
+      return {
+        entityId,
+        entity,
+        slug: typeof kid === 'string' ? kid : entityId.slice(ENTITY_PREFIX.length),
+        order: typeof order === 'number' ? order : Number.POSITIVE_INFINITY,
+      };
+    })
+    .sort((a, b) => a.order - b.order);
 }
 
 function chooseKids(kids: KidEntity[], config: CardConfig): KidEntity[] {
