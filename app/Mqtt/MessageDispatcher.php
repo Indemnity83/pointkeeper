@@ -32,9 +32,12 @@ class MessageDispatcher
             return;
         }
 
+        $task = Topics::match(Topics::TASK_COMMANDS, $topic);
+        $bounty = Topics::match(Topics::BOUNTY_COMMANDS, $topic);
+
         $refusal = match (true) {
-            (bool) preg_match('#^pointkeeper/task/(\d+)/(complete|uncomplete)$#', $topic, $match) => $this->taskCommand((int) $match[1], $match[2]),
-            (bool) preg_match('#^pointkeeper/bounty/(\d+)/complete$#', $topic, $match) => $this->bountyCommand((int) $match[1], $message),
+            $task !== null && ctype_digit($task[0]) && in_array($task[1], ['complete', 'uncomplete'], true) => $this->taskCommand((int) $task[0], $task[1]),
+            $bounty !== null && ctype_digit($bounty[0]) => $this->bountyCommand((int) $bounty[0], $message),
             default => 'unknown command',
         };
 
