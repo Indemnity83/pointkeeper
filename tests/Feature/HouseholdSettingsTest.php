@@ -60,15 +60,9 @@ describe('the default timezone', function () {
 
     afterEach(fn () => putenv($this->tz === false ? 'TZ' : 'TZ='.$this->tz));
 
-    it('comes from the TZ the container runs with', function () {
-        putenv('TZ=America/Los_Angeles');
+    it('is a plain value, not read from the environment the container runs with', function () {
+        putenv('TZ=Europe/London');
 
         expect(HouseholdSettings::current()->timezone)->toBe('America/Los_Angeles');
     });
-
-    it('is UTC when TZ is unset or not a timezone', function (?string $tz) {
-        putenv($tz === null ? 'TZ' : 'TZ='.$tz);
-
-        expect(HouseholdSettings::current()->timezone)->toBe('UTC');
-    })->with(['unset' => [null], 'empty' => [''], 'not a timezone' => ['Mars/Olympus_Mons']]);
 });

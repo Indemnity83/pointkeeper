@@ -42,7 +42,7 @@ docker compose build    # Flux Pro credentials come from ./auth.json as a BuildK
 docker compose up -d    # needs Traefik's external network (TRAEFIK_NETWORK, default `proxy`)
 ```
 
-Settings come from the environment: `POINTKEEPER_HOST`, `TZ`, `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `AUTHENTIK_OUTPOST_URL`.
+Wiring comes from the environment: `POINTKEEPER_HOST`, `TZ`, `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD`, `AUTHENTIK_OUTPOST_URL`. `TZ` is only the containers' clock; the household's timezone, Rollover time and the rest are set on the Parent Admin's Settings screen (the timezone starts as America/Los_Angeles).
 
 For a local run with its own Mosquitto and `web` on http://localhost:8080:
 
