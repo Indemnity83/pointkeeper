@@ -35,8 +35,10 @@ COPY . .
 COPY --from=assets /app/public/build public/build
 COPY docker/Caddyfile /etc/frankenphp/Caddyfile
 # The FrankenPHP image points Caddy's data and config at /data and /config;
-# keep them out of the app's volume, which holds only the database and APP_KEY.
+# keep them out of the app's volume, which holds only the database, APP_KEY and
+# the listener's connected marker (shared so Settings in `web` can read it).
 ENV XDG_DATA_HOME=/var/lib/caddy/data XDG_CONFIG_HOME=/var/lib/caddy/config \
+    POINTKEEPER_CONNECTED_FILE=/data/listener.connected \
     COMPOSER_HOME=/tmp/composer \
     APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr \
     DB_CONNECTION=sqlite DB_DATABASE=/data/pointkeeper.sqlite \

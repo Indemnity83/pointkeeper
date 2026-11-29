@@ -9,4 +9,14 @@ enum SchedulePreset: string
     case Weekdays = 'weekdays';
     case Weekly = 'weekly';
     case Custom = 'custom';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::EveryDay => 'Every day',
+            self::Weekdays => 'Weekdays',
+            self::Weekly => 'Weekly on…',
+            self::Custom => 'Custom RRULE',
+        };
+    }
 }

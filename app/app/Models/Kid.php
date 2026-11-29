@@ -25,6 +25,44 @@ class Kid extends Model
         ];
     }
 
+    /**
+     * A Kid's profile as a parent edits it. The slug isn't here: it is set
+     * once, on creation, and never edited.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:50'],
+            'color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'avatar' => ['required', 'string', 'max:16'],
+        ];
+    }
+
+    /** The place a newly added Kid takes: after every other. */
+    public static function nextSortOrder(): int
+    {
+        return (int) static::max('sort_order') + (static::exists() ? 1 : 0);
+    }
+
+    /**
+     * Puts the Kids in this order, the first at 0.
+     *
+     * @param  list<int>  $ids
+     */
+    public static function reorder(array $ids): void
+    {
+        foreach (array_values($ids) as $position => $id) {
+            static::whereKey($id)->update(['sort_order' => $position]);
+        }
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
     /** @return HasMany<LedgerEntry, $this> */
     public function ledgerEntries(): HasMany
     {

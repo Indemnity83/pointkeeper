@@ -2,6 +2,7 @@
 
 use App\Domain\ChoreSchedule;
 use App\Enums\SchedulePreset;
+use Carbon\CarbonImmutable;
 
 it('builds the preset RRULEs', function () {
     expect(ChoreSchedule::everyDay()->rrule)->toBe('FREQ=DAILY')
@@ -47,3 +48,36 @@ it('tells a valid RRULE from one that does not parse', function (string $rrule, 
 it('refuses to build a schedule from an RRULE that does not parse', function () {
     ChoreSchedule::fromRrule('FREQ=FORTNIGHTLY');
 })->throws(InvalidArgumentException::class);
+
+it('says a schedule in words', function (string $rrule, string $words) {
+    expect(ChoreSchedule::fromRrule($rrule)->inWords())->toBe($words);
+})->with([
+    'every day' => ['FREQ=DAILY', 'Every day'],
+    'weekdays' => ['FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'Weekdays'],
+    'one day a week' => ['FREQ=WEEKLY;BYDAY=TU', 'Tuesdays'],
+    'two days a week' => ['FREQ=WEEKLY;BYDAY=MO,TH', 'Mondays and Thursdays'],
+    'three days a week' => ['FREQ=WEEKLY;BYDAY=SU,WE,FR', 'Sundays, Wednesdays and Fridays'],
+    'every other day' => ['FREQ=DAILY;INTERVAL=2', 'Every other day'],
+    'the first Monday of the month' => ['FREQ=MONTHLY;BYDAY=1MO', 'Monthly on the first Monday of the month'],
+]);
+
+it('lists the next dates a schedule falls on, from a date on or after its start', function () {
+    $dates = ChoreSchedule::weeklyOn(['TU', 'FR'])->upcoming(
+        startsOn: CarbonImmutable::parse('2026-11-01'),
+        from: CarbonImmutable::parse('2026-11-27'),
+        count: 5,
+    );
+
+    expect(array_map(fn (CarbonImmutable $date) => $date->toDateString(), $dates))
+        ->toBe(['2026-11-27', '2026-12-01', '2026-12-04', '2026-12-08', '2026-12-11']);
+});
+
+it('lists a schedule\'s dates from its start when it starts later', function () {
+    $dates = ChoreSchedule::everyDay()->upcoming(
+        startsOn: CarbonImmutable::parse('2026-12-24'),
+        from: CarbonImmutable::parse('2026-11-27'),
+        count: 2,
+    );
+
+    expect(array_map(fn (CarbonImmutable $date) => $date->toDateString(), $dates))->toBe(['2026-12-24', '2026-12-25']);
+});
