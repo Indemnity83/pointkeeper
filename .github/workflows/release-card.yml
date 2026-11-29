@@ -1,7 +1,7 @@
 name: Release card
 
-# Push a tag like `card-v0.1.0` (matching card/package.json's version) to publish a
-# GitHub release with card/dist/pointkeeper-card.js attached. The card lives in card/,
+# Push a tag like `card-v0.1.0` (matching resources/ha/package.json's version) to publish a
+# GitHub release with resources/ha/dist/pointkeeper-card.js attached. The card lives in resources/ha/,
 # where HACS doesn't look, so HACS installs it from the latest release's assets.
 on:
   push:
@@ -15,19 +15,19 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: card
+        working-directory: resources/ha
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: card/package-lock.json
+          cache-dependency-path: resources/ha/package-lock.json
       - name: Tag matches package.json version
         run: |
           expected="card-v$(node -p "require('./package.json').version")"
           if [ "$GITHUB_REF_NAME" != "$expected" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match card/package.json ($expected)"
+            echo "::error::Tag $GITHUB_REF_NAME does not match resources/ha/package.json ($expected)"
             exit 1
           fi
       - run: npm ci

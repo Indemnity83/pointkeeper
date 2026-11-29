@@ -3,7 +3,7 @@
 # parent authentication (docs/adr/0002). Point MQTT_* at Home Assistant's broker.
 #
 # Build (Flux Pro credentials as a BuildKit secret, never a layer):
-#   docker compose build      # reads app/auth.json via the secret below
+#   docker compose build      # reads ./auth.json via the secret below
 #
 # Local run: cp compose.override.example.yml docker-compose.override.yml
 
@@ -24,7 +24,7 @@ services:
   web:
     <<: *app
     build:
-      context: ./app
+      context: .
       secrets: [composer_auth]
     networks: [proxy, default]
     healthcheck:
@@ -70,4 +70,4 @@ volumes:
 
 secrets:
   composer_auth:
-    file: ./app/auth.json
+    file: ./auth.json

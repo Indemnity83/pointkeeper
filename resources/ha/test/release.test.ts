@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // HACS installs a Dashboard repo by looking for `hacs.json`'s `filename` in the latest
 // release's assets, so the build, hacs.json and the release workflow must agree on it.
 const card = resolve(import.meta.dirname, '..');
-const repo = resolve(card, '..');
+const repo = resolve(card, '../..');
 const hacs = JSON.parse(readFileSync(resolve(repo, 'hacs.json'), 'utf8')) as Record<string, unknown>;
 
 describe('HACS release', () => {
@@ -25,6 +25,6 @@ describe('HACS release', () => {
 
   it('attaches that built file to the release', () => {
     const workflow = readFileSync(resolve(repo, '.github/workflows/release-card.yml'), 'utf8');
-    expect(workflow).toContain(`card/dist/${String(hacs.filename)}`);
+    expect(workflow).toContain(`resources/ha/dist/${String(hacs.filename)}`);
   });
 });

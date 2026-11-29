@@ -3,7 +3,7 @@
 # One image, two compose services: `web` (the default command) and `listener`
 # (`php artisan mqtt:listen`). Build with Flux Pro credentials as a secret:
 #
-#   docker build --secret id=composer_auth,src=auth.json -t pointkeeper .
+#   docker build --secret id=composer_auth,src=auth.json -t pointkeeper .   # from the repo root
 
 FROM dunglas/frankenphp:1-php8.5-alpine AS base
 RUN install-php-extensions pcntl intl zip opcache
