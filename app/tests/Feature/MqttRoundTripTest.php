@@ -27,9 +27,11 @@ beforeEach(function () {
 
     $this->db = storage_path('framework/testing/mqtt-'.getmypid().'.sqlite');
     $this->heartbeatFile = storage_path('framework/testing/mqtt-'.getmypid().'.heartbeat');
+    $this->connectedFile = storage_path('framework/testing/mqtt-'.getmypid().'.connected');
     @mkdir(dirname($this->db), recursive: true);
     @unlink($this->db);
     @unlink($this->heartbeatFile);
+    @unlink($this->connectedFile);
     touch($this->db);
 
     $this->env = fn (array $extra = []) => [
@@ -43,6 +45,7 @@ beforeEach(function () {
         'POINTKEEPER_TICK_SECONDS' => '1',
         'POINTKEEPER_RECONNECT_MAX_SECONDS' => '1',
         'POINTKEEPER_HEARTBEAT_FILE' => $this->heartbeatFile,
+        'POINTKEEPER_CONNECTED_FILE' => $this->connectedFile,
         ...$extra,
     ];
     (new Process(['php', 'artisan', 'migrate', '--force'], base_path(), ($this->env)()))->setTimeout(60)->mustRun();
@@ -91,6 +94,7 @@ afterEach(function () {
     $this->broker?->stop(1);
     @unlink($this->db);
     @unlink($this->heartbeatFile);
+    @unlink($this->connectedFile);
 });
 
 /** Subscribes Home Assistant afresh, so it sees only what the broker retained. */
@@ -179,6 +183,29 @@ it('keeps ticking while the broker is down and reconnects when it is back', func
     ($this->connectHa)();
 
     ($this->waitFor)(fn ($seen) => ($seen[Topics::STATUS] ?? null) === 'online');
+});
+
+it('marks itself connected for the healthcheck only while it holds the broker connection', function () {
+    $connected = function () {
+        clearstatcache();
+
+        return file_exists($this->connectedFile);
+    };
+
+    $this->listener = ($this->startListener)();
+    ($this->waitFor)(fn ($seen) => ($seen[Topics::STATUS] ?? null) === 'online');
+    expect($connected())->toBeTrue();
+    $port = $this->port;
+
+    $this->ha = null;
+    $this->broker->stop(1);
+
+    ($this->waitFor)(fn () => ! $connected());
+    expect(file_exists($this->heartbeatFile))->toBeTrue();
+
+    $this->broker = ($this->startBroker)($port);
+
+    ($this->waitFor)(fn () => $connected());
 });
 
 it('exits cleanly once over its memory limit, for Docker to restart it', function () {

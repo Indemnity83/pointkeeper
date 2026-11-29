@@ -24,8 +24,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | The mqtt:listen process. Its client id is fixed so its persistent session
-    | (clean_session=false) survives restarts. The heartbeat file is what the
-    | listener's Docker healthcheck reads; keep it in step with compose.
+    | (clean_session=false) survives restarts. The heartbeat file (touched every
+    | tick) and the connected file (touched only while connected to the broker)
+    | are what the listener's Docker healthcheck reads; keep them in step with
+    | compose.
     |
     */
 
@@ -33,6 +35,7 @@ return [
         'client_id' => env('MQTT_CLIENT_ID', 'pointkeeper-listener'),
         'tick_seconds' => (int) env('POINTKEEPER_TICK_SECONDS', 30),
         'heartbeat_file' => env('POINTKEEPER_HEARTBEAT_FILE', storage_path('framework/listener.heartbeat')),
+        'connected_file' => env('POINTKEEPER_CONNECTED_FILE', storage_path('framework/listener.connected')),
         'memory_limit_mb' => (int) env('POINTKEEPER_LISTENER_MEMORY_MB', 128),
         'reconnect_max_seconds' => (int) env('POINTKEEPER_RECONNECT_MAX_SECONDS', 60),
     ],

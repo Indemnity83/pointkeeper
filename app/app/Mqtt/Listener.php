@@ -33,6 +33,7 @@ class Listener
     public function run(): void
     {
         DB::disableQueryLog();
+        $this->markDisconnected(); // a killed predecessor may have left it behind
 
         $this->tickIfDue(); // catch up before taking any command
 
@@ -46,6 +47,7 @@ class Listener
                 $this->client->loop(true);
             } catch (MqttClientException $e) {
                 $this->client = null;
+                $this->markDisconnected();
 
                 if ($this->stopping) {
                     break;
@@ -58,6 +60,7 @@ class Listener
         }
 
         $this->sayOffline();
+        $this->markDisconnected();
     }
 
     /** Asks the loop to finish; safe to call from a signal handler. */
@@ -69,13 +72,18 @@ class Listener
 
     /**
      * One tick: beat the heartbeat (the healthcheck file and the record the
-     * Rollover reads to spot downtime), catch up Rollover and republish the
-     * Kids it changed.
+     * Rollover reads to spot downtime), refresh the connected marker if the
+     * broker connection is up, catch up Rollover and republish the Kids it
+     * changed. It ticks while disconnected too; only the marker goes stale.
      */
     public function tick(): RolloverResult
     {
         touch(config('mqtt.listener.heartbeat_file'));
         Heartbeat::beat();
+
+        if ($this->client?->isConnected()) {
+            $this->markConnected();
+        }
 
         $result = app(RolloverRunner::class)->catchUp();
 
@@ -91,6 +99,7 @@ class Listener
         $this->client = $this->factory->listener();
         $this->bindGateway(new ClientGateway($this->client));
         Log::info('MQTT connected to '.config('mqtt.host').':'.config('mqtt.port'));
+        $this->markConnected();
 
         $this->client->publish(Topics::STATUS, 'online', MqttClient::QOS_AT_LEAST_ONCE, retain: true);
 
@@ -147,6 +156,17 @@ class Listener
         } catch (Throwable $e) {
             Log::warning("MQTT offline on shutdown failed: {$e->getMessage()}");
         }
+    }
+
+    /** The healthcheck needs this file fresh as well as the heartbeat: the tick alone runs while disconnected. */
+    private function markConnected(): void
+    {
+        touch(config('mqtt.listener.connected_file'));
+    }
+
+    private function markDisconnected(): void
+    {
+        @unlink(config('mqtt.listener.connected_file'));
     }
 
     private function bindGateway(MqttGateway $gateway): void
