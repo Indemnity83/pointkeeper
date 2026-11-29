@@ -1,0 +1,40 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Broker
+    |--------------------------------------------------------------------------
+    |
+    | Home Assistant's Mosquitto. With no host the web process records what it
+    | would publish instead of connecting (see AppServiceProvider). The topics
+    | themselves are the MQTT contract and live in App\Mqtt\Topics.
+    |
+    */
+
+    'host' => env('MQTT_HOST'),
+    'port' => (int) env('MQTT_PORT', 1883),
+    'username' => env('MQTT_USERNAME'),
+    'password' => env('MQTT_PASSWORD'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Listener
+    |--------------------------------------------------------------------------
+    |
+    | The mqtt:listen process. Its client id is fixed so its persistent session
+    | (clean_session=false) survives restarts. The heartbeat file is what the
+    | listener's Docker healthcheck reads; keep it in step with compose.
+    |
+    */
+
+    'listener' => [
+        'client_id' => env('MQTT_CLIENT_ID', 'pointkeeper-listener'),
+        'tick_seconds' => (int) env('POINTKEEPER_TICK_SECONDS', 30),
+        'heartbeat_file' => env('POINTKEEPER_HEARTBEAT_FILE', storage_path('framework/listener.heartbeat')),
+        'memory_limit_mb' => (int) env('POINTKEEPER_LISTENER_MEMORY_MB', 128),
+        'reconnect_max_seconds' => (int) env('POINTKEEPER_RECONNECT_MAX_SECONDS', 60),
+    ],
+
+];

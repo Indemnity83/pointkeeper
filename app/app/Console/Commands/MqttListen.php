@@ -2,34 +2,29 @@
 
 namespace App\Console\Commands;
 
-use App\Domain\RolloverRunner;
-use App\Models\Heartbeat;
+use App\Mqtt\Listener;
 use Illuminate\Console\Command;
 
 /**
- * Placeholder for the listener service until the MQTT listener lands
- * (ticket 12). Each tick it beats the heartbeat (the file the container's
- * healthcheck reads, and the record the Rollover reads to spot downtime),
- * then runs Rollover catch-up.
+ * The listener service: holds the MQTT session, ticks the Rollover and beats
+ * the heartbeat the container's healthcheck reads. Exits only on SIGTERM or
+ * SIGINT, or when over its memory limit (Docker restarts it).
  */
 class MqttListen extends Command
 {
     protected $signature = 'mqtt:listen';
 
-    protected $description = 'Subscribe to Pointkeeper MQTT commands and run the Rollover tick (stub)';
+    protected $description = 'Hold the Pointkeeper MQTT session and run the Rollover tick';
 
-    public function handle(): never
+    public function handle(Listener $listener): int
     {
-        while (true) {
-            $this->tick();
-            sleep(30);
+        pcntl_async_signals(true);
+        foreach ([SIGTERM, SIGINT] as $signal) {
+            pcntl_signal($signal, fn () => $listener->stop());
         }
-    }
 
-    public function tick(): void
-    {
-        touch(storage_path('framework/listener.heartbeat'));
-        Heartbeat::beat();
-        app(RolloverRunner::class)->catchUp();
+        $listener->run();
+
+        return self::SUCCESS;
     }
 }
