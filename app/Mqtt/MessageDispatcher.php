@@ -76,7 +76,7 @@ class MessageDispatcher
         }
 
         $bounty = Bounty::find($bountyId);
-        $kid = Kid::query()->whereNull('archived_at')->firstWhere('slug', $slug);
+        $kid = Kid::active()->firstWhere('slug', $slug);
 
         if ($bounty === null || $kid === null) {
             return 'no such Bounty or Kid';

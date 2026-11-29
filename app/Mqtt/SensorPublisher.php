@@ -58,7 +58,7 @@ class SensorPublisher implements StatePublisher
 
         $openTasks = Task::showingOn($today)
             ->where('status', TaskStatus::Open)
-            ->whereHas('kid', fn (Builder $query) => $query->whereNull('archived_at'))
+            ->whereHas('kid', fn (Builder $query) => $query->active())
             ->count();
 
         $this->mqtt->publish(Topics::HOUSEHOLD_STATE, (string) $openTasks, retain: true);
@@ -105,7 +105,7 @@ class SensorPublisher implements StatePublisher
     /** An archived Kid's empty retained config removes its entity from Home Assistant. */
     private function publishKid(Kid $kid): void
     {
-        if ($kid->archived_at !== null) {
+        if ($kid->isArchived()) {
             $this->mqtt->publish(Topics::sensorConfig("pointkeeper_{$kid->slug}"), '', retain: true);
 
             return;
