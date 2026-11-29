@@ -7,6 +7,7 @@
  * a hung client fails the test instead of stalling the suite.
  */
 
+use App\Mqtt\ClientFactory;
 use App\Mqtt\Topics;
 use PhpMqtt\Client\ConnectionSettings;
 use PhpMqtt\Client\MqttClient;
@@ -54,6 +55,7 @@ beforeEach(function () {
         return $listener;
     };
 
+    $this->listener = null;
     $this->seen = [];
     $this->connectHa = function () {
         $this->ha = new MqttClient('127.0.0.1', $this->port, 'test-ha-'.getmypid());
@@ -184,4 +186,13 @@ it('exits cleanly once over its memory limit, for Docker to restart it', functio
 
     ($this->waitFor)(fn () => ! $this->listener->isRunning());
     expect($this->listener->getExitCode())->toBe(0);
+});
+
+it('connects anonymously when the broker credentials are blank, as compose passes them unset', function () {
+    config(['mqtt.host' => '127.0.0.1', 'mqtt.port' => $this->port, 'mqtt.username' => '', 'mqtt.password' => '']);
+
+    $client = app(ClientFactory::class)->oneShot();
+
+    expect($client->isConnected())->toBeTrue();
+    $client->disconnect();
 });
