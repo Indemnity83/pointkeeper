@@ -39,6 +39,7 @@ The decisions behind these rules are in `.ai/rules/` (`views.md`, `components.md
 | [`x-status-badge`](components/status-badge.md)       | A state in a page header, or a tag                                                                                                |
 | [`x-empty-state`](components/empty-state.md)         | What a list shows when there's nothing in it                                                                                      |
 | [`x-money`](components/money.md)                     | An amount from integer cents                                                                                                      |
+| [`x-points`](components/points.md)                   | A signed Points figure, orange below zero                                                                                         |
 | [`x-details`](components/details.md)                 | A description list: label and value, an action at a row's end                                                                     |
 | [`x-stats`](components/stats.md)                     | Stat tiles in a grid                                                                                                              |
 | [`x-meter`](components/meter.md)                     | A share as a labeled bar                                                                                                          |
