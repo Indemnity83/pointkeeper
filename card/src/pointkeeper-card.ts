@@ -23,7 +23,7 @@ const CSS = `
   .kid h2 .name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kid h2 .bal { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
   .kid h2 .bal small { font-size: 20px; font-weight: 500; color: var(--pk-muted); }
-  .kid h2 .bal.neg { color: var(--error-color, #db4437); }
+  .kid h2 .bal.neg { color: var(--warning-color, #f59e0b); }
   button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation;
     -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   button:active { transform: scale(.98); }
