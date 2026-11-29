@@ -7,8 +7,15 @@
  * a hung client fails the test instead of stalling the suite.
  */
 
+use App\Domain\HouseholdClock;
+use App\Enums\BountyStatus;
+use App\Enums\TaskStatus;
+use App\Models\Bounty;
+use App\Models\Kid;
+use App\Models\Task;
 use App\Mqtt\ClientFactory;
 use App\Mqtt\Topics;
+use Illuminate\Support\Facades\DB;
 use PhpMqtt\Client\ConnectionSettings;
 use PhpMqtt\Client\MqttClient;
 use Symfony\Component\Process\Process;
@@ -236,4 +243,68 @@ it('connects anonymously when the broker credentials are blank, as compose passe
 
     expect($client->isConnected())->toBeTrue();
     $client->disconnect();
+});
+
+/** Points this test process's Eloquent at the listener's database file. */
+function shareListenerDatabase(): void
+{
+    config(['database.connections.sqlite.database' => test()->db]);
+    DB::purge('sqlite');
+}
+
+it('completes a Task from the card’s command and republishes it as completed, retained', function () {
+    shareListenerDatabase();
+    $clock = app(HouseholdClock::class);
+    $task = Task::factory()->create([
+        'kid_id' => Kid::factory()->create(['name' => 'Ben'])->id,
+        'household_date' => $clock->today(),
+        'due_at' => $clock->rolloverInstant($clock->today()->addDay()),
+        'points' => 5,
+    ]);
+    $this->listener = ($this->startListener)();
+    ($this->waitFor)(fn ($seen) => isset($seen['pointkeeper/kid/ben/attributes']));
+
+    $this->ha->publish("pointkeeper/task/{$task->id}/complete", '{}', MqttClient::QOS_AT_LEAST_ONCE);
+
+    ($this->waitFor)(fn ($seen) => (json_decode($seen['pointkeeper/kid/ben/attributes'], true)['tasks'][0]['status'] ?? null) === 'completed');
+    expect((int) $task->ledgerEntries()->sum('points'))->toBe(5);
+    reconnectHa();
+    ($this->waitFor)(fn ($seen) => ($seen['pointkeeper/kid/ben/state'] ?? null) === '5'
+        && (json_decode($seen['pointkeeper/kid/ben/attributes'] ?? 'null', true)['tasks'][0]['status'] ?? null) === 'completed');
+});
+
+it('refuses to un-complete a Task after its Rollover, from the card’s command', function () {
+    shareListenerDatabase();
+    $clock = app(HouseholdClock::class);
+    $task = Task::factory()->create([
+        'household_date' => $clock->today()->subDay(),
+        'due_at' => $clock->rolloverInstant($clock->today()),
+        'status' => TaskStatus::Completed,
+        'completed_at' => now()->subDay(),
+    ]);
+    $this->listener = ($this->startListener)();
+    ($this->waitFor)(fn ($seen) => ($seen[Topics::STATUS] ?? null) === 'online');
+
+    $this->ha->publish("pointkeeper/task/{$task->id}/uncomplete", '{}', MqttClient::QOS_AT_LEAST_ONCE);
+
+    ($this->waitFor)(fn () => str_contains($this->listener->getErrorOutput(), "MQTT command ignored: pointkeeper/task/{$task->id}/uncomplete"));
+    expect($task->refresh()->status)->toBe(TaskStatus::Completed);
+});
+
+it('gives a Bounty two Kids claim from the card to exactly one of them', function () {
+    shareListenerDatabase();
+    $ben = Kid::factory()->create(['name' => 'Ben']);
+    $ava = Kid::factory()->create(['name' => 'Ava']);
+    $bounty = Bounty::factory()->create(['points' => 50]);
+    $this->listener = ($this->startListener)();
+    ($this->waitFor)(fn ($seen) => count(json_decode($seen[Topics::HOUSEHOLD_ATTRIBUTES] ?? '{}', true)['bounties'] ?? []) === 1);
+
+    $this->ha->publish("pointkeeper/bounty/{$bounty->id}/complete", '{"kid":"ben"}', MqttClient::QOS_AT_LEAST_ONCE);
+    $this->ha->publish("pointkeeper/bounty/{$bounty->id}/complete", '{"kid":"ava"}', MqttClient::QOS_AT_LEAST_ONCE);
+
+    ($this->waitFor)(fn () => str_contains($this->listener->getErrorOutput(), "MQTT command ignored: pointkeeper/bounty/{$bounty->id}/complete"));
+    ($this->waitFor)(fn ($seen) => json_decode($seen[Topics::HOUSEHOLD_ATTRIBUTES], true)['bounties'] === []
+        && ($seen['pointkeeper/kid/ben/state'] ?? null) === '50');
+    expect($bounty->refresh()->status)->toBe(BountyStatus::Taken)
+        ->and($ben->balance() + $ava->balance())->toBe(50);
 });
