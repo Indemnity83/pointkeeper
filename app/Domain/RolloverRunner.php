@@ -93,7 +93,7 @@ class RolloverRunner
             ->where('status', TaskStatus::Open)
             ->where('due_at', '<=', $instant)
             ->each(function (Task $task) use ($now, $penalise, &$closed) {
-                $task->update(['status' => TaskStatus::Missed, 'missed_at' => $now]);
+                $task->update(['status' => TaskStatus::Missed, 'missed_at' => $now, 'penalty_waived' => ! $penalise]);
 
                 if ($penalise && $task->missed_penalty > 0) {
                     $this->ledger->post($task->kid, LedgerReason::MissedPenalty, -$task->missed_penalty, taskId: $task->id);

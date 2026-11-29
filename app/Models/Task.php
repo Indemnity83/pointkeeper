@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'chore_id', 'kid_id', 'household_date', 'points', 'missed_penalty',
-    'status', 'due_at', 'completed_at', 'missed_at',
+    'penalty_waived', 'status', 'due_at', 'completed_at', 'missed_at',
 ])]
 class Task extends Model
 {
@@ -35,11 +35,21 @@ class Task extends Model
             'household_date' => 'immutable_date',
             'points' => 'integer',
             'missed_penalty' => 'integer',
+            'penalty_waived' => 'boolean',
             'status' => TaskStatus::class,
             'due_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'missed_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * What the Task totals on the Ledger as Missed: minus its Missed Penalty,
+     * or nothing when downtime waived the penalty.
+     */
+    public function missedTotal(): int
+    {
+        return $this->penalty_waived ? 0 : -$this->missed_penalty;
     }
 
     /** @return BelongsTo<Chore, $this> */

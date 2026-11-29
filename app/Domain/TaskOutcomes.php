@@ -67,7 +67,8 @@ class TaskOutcomes
     /**
      * A parent's Correction to Completed or Missed. Posts one entry bringing the
      * Task's Ledger total to what the new outcome totals, so a Task whose Missed
-     * Penalty was waived for downtime gets back only its Points.
+     * Penalty was waived for downtime gets back only its Points, and stays
+     * waived if corrected back to Missed.
      */
     public function correct(Task $task, TaskStatus $outcome, HouseholdParent $parent, ?string $note = null): ?Kid
     {
@@ -102,7 +103,7 @@ class TaskOutcomes
      */
     public function correctionEffect(Task $task, TaskStatus $outcome): int
     {
-        $target = $outcome === TaskStatus::Completed ? $task->points : -$task->missed_penalty;
+        $target = $outcome === TaskStatus::Completed ? $task->points : $task->missedTotal();
 
         return $target - (int) $task->ledgerEntries()->sum('points');
     }

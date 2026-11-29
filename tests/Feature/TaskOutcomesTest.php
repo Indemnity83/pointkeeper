@@ -139,6 +139,17 @@ it('corrects a Task Missed across downtime to Completed with only its Points, si
         ->and($this->ben->balance())->toBe(5);
 });
 
+it('keeps a downtime-waived Missed Penalty waived when the Task is corrected back to Missed', function () {
+    missAtRollover('2026-11-29 09:00'); // a late Rollover: downtime, no Missed Penalty
+    $parent = HouseholdParent::factory()->create();
+
+    $this->outcomes->correct($this->task, TaskStatus::Completed, $parent);
+    $this->outcomes->correct($this->task, TaskStatus::Missed, $parent);
+
+    expect(ledgerFor($this->task))->toBe([[5, LedgerReason::Correction], [-5, LedgerReason::Correction]])
+        ->and($this->ben->balance())->toBe(0);
+});
+
 it('refuses a Correction back to open', function () {
     $this->outcomes->complete($this->task);
 

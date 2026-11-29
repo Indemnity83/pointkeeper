@@ -17,6 +17,8 @@ return new class extends Migration
             // Snapshots of the Chore's values when the Task was generated.
             $table->unsignedInteger('points');
             $table->unsignedInteger('missed_penalty');
+            // Set when a late Rollover (downtime) closed the Task as Missed without its Missed Penalty.
+            $table->boolean('penalty_waived')->default(false);
 
             $table->string('status');
             $table->timestamp('due_at');
