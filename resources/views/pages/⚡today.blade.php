@@ -8,6 +8,7 @@ use App\Enums\TaskStatus;
 use App\Models\Kid;
 use App\Models\Task;
 use App\Mqtt\StatePublisher;
+use App\Support\DayLabel;
 use App\Support\MetaLine;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
@@ -199,7 +200,7 @@ new #[Title('Today')] class extends Component
                                         <x-slot:meta>
                                             {{ MetaLine::join([
                                                 trans_choice(':count pt|:count pts', $task->points),
-                                                $task->isCarriedOn($today) ? __('From :date', ['date' => $task->household_date->format('D, M j')]) : null,
+                                                $task->isCarriedOn($today) ? __('From :date', ['date' => DayLabel::for($task->household_date)]) : null,
                                             ]) }}
                                         </x-slot:meta>
                                         <x-slot:end>

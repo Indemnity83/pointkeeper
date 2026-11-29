@@ -4,6 +4,7 @@ use App\Enums\ListenerConnection;
 use App\Models\HouseholdSettings;
 use App\Mqtt\ListenerStatus;
 use App\Mqtt\StatePublisher;
+use App\Support\DayLabel;
 use App\Support\MetaLine;
 use Flux\Flux;
 use Livewire\Attributes\Title;
@@ -89,7 +90,7 @@ new #[Title('Settings')] class extends Component
             'connection' => ListenerConnection::of($listener->connected()),
             'lastRollover' => $rollover
                 ? MetaLine::join([
-                    $rollover->household_date->format('D, M j'),
+                    DayLabel::for($rollover->household_date),
                     __('processed :time', ['time' => $rollover->processed_at->setTimezone($timezone)->format('g:i:s A')]),
                 ])
                 : __('None yet'),

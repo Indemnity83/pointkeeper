@@ -11,6 +11,7 @@ use App\Models\Chore;
 use App\Models\Kid;
 use App\Mqtt\StatePublisher;
 use App\Rules\ValidRrule;
+use App\Support\DayLabel;
 use App\Support\MetaLine;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
@@ -474,7 +475,7 @@ new #[Title('Chores')] class extends Component
                     @if ($upcomingDates === [])
                         {{ __('No dates yet: finish the schedule to see when it falls.') }}
                     @else
-                        {{ __('Next: :dates', ['dates' => collect($upcomingDates)->map(fn ($date) => $date->format('D, M j'))->join(', ')]) }}
+                        {{ __('Next: :dates', ['dates' => collect($upcomingDates)->map(fn ($date) => DayLabel::for($date))->join(', ')]) }}
                     @endif
                 </flux:text>
             </div>
@@ -611,7 +612,7 @@ new #[Title('Chores')] class extends Component
                                     {{ MetaLine::join([
                                         $rotationPeriod === RotationPeriod::PerWeek->value
                                             ? ($index === 0 ? __('This week') : __('Week of :date', ['date' => $turn['date']->format('M j')]))
-                                            : $turn['date']->format('D, M j'),
+                                            : DayLabel::for($turn['date']),
                                         $turn['kid']?->name ?? __('Nobody'),
                                     ]) }}
                                 </li>
