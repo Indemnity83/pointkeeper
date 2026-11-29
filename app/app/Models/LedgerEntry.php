@@ -33,6 +33,16 @@ class LedgerEntry extends Model
     }
 
     /**
+     * The Task the entry is for, if any.
+     *
+     * @return BelongsTo<Task, $this>
+     */
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(Task::class);
+    }
+
+    /**
      * The Parent who posted the entry; null for the listener's own work.
      *
      * @return BelongsTo<HouseholdParent, $this>
